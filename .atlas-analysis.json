@@ -1,0 +1,146 @@
+{
+  "projectType": "frontend",
+  "projectName": "CryptoShop Frontend",
+  "projectDescription": "Modern e-commerce frontend with TRX (TRC-20) cryptocurrency payments, customer portal, and admin dashboard",
+  "theme": "palm",
+  "primaryColor": "#13ec5b",
+  "lightColor": "#f6f8f6",
+  "darkColor": "#102216",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Getting Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "installation"
+            ]
+          },
+          {
+            "group": "Core Concepts",
+            "pages": [
+              "concepts/architecture",
+              "concepts/authentication",
+              "concepts/crypto-payments",
+              "concepts/real-time-events"
+            ]
+          },
+          {
+            "group": "Features",
+            "pages": [
+              "features/customer-portal",
+              "features/admin-dashboard",
+              "features/shopping-cart",
+              "features/order-management"
+            ]
+          },
+          {
+            "group": "Development",
+            "pages": [
+              "development/project-structure",
+              "development/environment-setup",
+              "development/routing",
+              "development/state-management"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Components",
+        "groups": [
+          {
+            "group": "Overview",
+            "pages": [
+              "components/overview"
+            ]
+          },
+          {
+            "group": "Layout Components",
+            "pages": [
+              "components/app-header",
+              "components/sidebar",
+              "components/protected-routes"
+            ]
+          },
+          {
+            "group": "Feature Components",
+            "pages": [
+              "components/cart-modal",
+              "components/checkout-modal",
+              "components/toast"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Context API",
+            "pages": [
+              "api/auth-context",
+              "api/cart-context",
+              "api/socket-context",
+              "api/toast-context"
+            ]
+          },
+          {
+            "group": "Services",
+            "pages": [
+              "api/product-service",
+              "api/order-service",
+              "api/wallet-service",
+              "api/admin-service",
+              "api/user-service"
+            ]
+          },
+          {
+            "group": "Pages",
+            "pages": [
+              "api/customer-pages",
+              "api/admin-pages"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "TRX (TRC-20) cryptocurrency payment integration",
+    "Real-time transaction updates via Socket.io",
+    "Role-based access control (customer/admin)",
+    "Shopping cart with wallet balance verification",
+    "Admin dashboard with KPIs and analytics",
+    "Order and payment history tracking",
+    "Product catalog with categories and search",
+    "Tronscan blockchain verification links",
+    "Responsive UI with Tailwind CSS",
+    "Token-based authentication with refresh tokens"
+  ],
+  "publicApiSurface": [
+    "AuthContext.useAuth()",
+    "CartContext.useCart()",
+    "SocketContext.useSocket()",
+    "ToastContext.useToast()",
+    "productService.getProducts()",
+    "productService.getProductsByCategory(category)",
+    "productService.searchProducts(query)",
+    "orderService.createOrder(orderData)",
+    "orderService.getOrders()",
+    "walletService.getWalletInfo()",
+    "adminService.getDashboardStats()",
+    "adminService.getSales()",
+    "adminService.getCustomers()",
+    "userService.updateProfile(userData)",
+    "ProtectedRoute",
+    "AdminProtectedRoute",
+    "CartModal",
+    "CheckoutModal",
+    "AppHeader",
+    "Sidebar",
+    "Toast"
+  ]
+}
