@@ -1,0 +1,159 @@
+---
+title: 'AuthContext API'
+description: 'Authentication context provider for managing user sessions and auth state'
+icon: 'shield-check'
+---
+
+## Overview
+
+The `AuthContext` provides authentication state management throughout the application, handling user login, registration, logout, and session persistence.
+
+## Exports
+
+### useAuth Hook
+
+Access the authentication context from any component.
+
+```jsx
+import { useAuth } from '../context/AuthContext';
+
+function MyComponent() {
+  const { user, isAuthenticated, loading, login, register, logout } = useAuth();
+  // ...
+}
+```
+
+<ResponseField name="user" type="object | null">
+  Current authenticated user object, or `null` if not authenticated
+</ResponseField>
+
+<ResponseField name="isAuthenticated" type="boolean">
+  Whether a user is currently authenticated
+</ResponseField>
+
+<ResponseField name="loading" type="boolean">
+  Whether the auth state is being initialized
+</ResponseField>
+
+<ResponseField name="login" type="function">
+  Function to authenticate a user
+</ResponseField>
+
+<ResponseField name="register" type="function">
+  Function to register a new user
+</ResponseField>
+
+<ResponseField name="logout" type="function">
+  Function to log out the current user
+</ResponseField>
+
+## Methods
+
+### login()
+
+Authenticates a user with email and password.
+
+```jsx
+const handleLogin = async () => {
+  try {
+    const response = await login('user@example.com', 'password123');
+    console.log('Logged in:', response.user);
+  } catch (error) {
+    console.error('Login failed:', error);
+  }
+};
+```
+
+<ParamField path="email" type="string" required>
+  User's email address
+</ParamField>
+
+<ParamField path="password" type="string" required>
+  User's password
+</ParamField>
+
+<ResponseField name="token" type="string">
+  JWT authentication token
+</ResponseField>
+
+<ResponseField name="refreshToken" type="string">
+  Refresh token for session renewal
+</ResponseField>
+
+<ResponseField name="user" type="object">
+  Authenticated user object
+</ResponseField>
+
+### register()
+
+Registers a new user account.
+
+```jsx
+const handleRegister = async () => {
+  try {
+    const response = await register({
+      email: 'newuser@example.com',
+      password: 'securePassword123',
+      username: 'newuser'
+    });
+    console.log('Registered:', response.user);
+  } catch (error) {
+    console.error('Registration failed:', error);
+  }
+};
+```
+
+<ParamField path="userData" type="object" required>
+  User registration data including email, password, and username
+</ParamField>
+
+<ResponseField name="token" type="string">
+  JWT authentication token
+</ResponseField>
+
+<ResponseField name="refreshToken" type="string">
+  Refresh token for session renewal
+</ResponseField>
+
+<ResponseField name="user" type="object">
+  Newly created user object
+</ResponseField>
+
+### logout()
+
+Logs out the current user and clears session data.
+
+```jsx
+const handleLogout = async () => {
+  await logout();
+  console.log('User logged out');
+};
+```
+
+## AuthProvider Component
+
+Wrap your application with `AuthProvider` to enable authentication context.
+
+```jsx
+import { AuthProvider } from '../context/AuthContext';
+
+function App() {
+  return (
+    <AuthProvider>
+      <YourApp />
+    </AuthProvider>
+  );
+}
+```
+
+## Session Management
+
+The context automatically:
+- Checks authentication status on mount
+- Stores tokens in `localStorage`
+- Listens for `auth:logout` events globally
+- Handles 401 errors by clearing session
+
+## Source Reference
+
+Implementation: `~/workspace/source/src/context/AuthContext.jsx`

@@ -1,0 +1,131 @@
+---
+title: 'ToastContext API'
+description: 'Toast notification system for user feedback'
+icon: 'bell'
+---
+
+## Overview
+
+The `ToastContext` provides a simple notification system for displaying temporary messages to users.
+
+## Exports
+
+### useToast Hook
+
+Access the toast notification function.
+
+```jsx
+import { useToast } from '../context/ToastContext';
+
+function MyComponent() {
+  const { showToast } = useToast();
+
+  const handleSuccess = () => {
+    showToast('Operation successful!', 'success');
+  };
+}
+```
+
+<ResponseField name="showToast" type="function">
+  Function to display a toast notification
+</ResponseField>
+
+## Methods
+
+### showToast()
+
+Displays a toast notification with the specified message and type.
+
+```jsx
+// Success toast
+showToast('Product added to cart', 'success');
+
+// Error toast
+showToast('Failed to load products', 'error');
+
+// Warning toast
+showToast('Low stock available', 'warning');
+
+// Info toast (default)
+showToast('Processing your request', 'info');
+```
+
+<ParamField path="message" type="string" required>
+  The message to display in the toast
+</ParamField>
+
+<ParamField path="type" type="string" default="info">
+  Toast type that determines styling and icon
+  <Expandable title="options">
+    - `success` - Green toast with checkmark
+    - `error` - Red toast with error icon
+    - `warning` - Yellow toast with warning icon
+    - `info` - Blue toast with info icon
+  </Expandable>
+</ParamField>
+
+## ToastProvider Component
+
+Wrap your application with `ToastProvider` to enable toast notifications.
+
+```jsx
+import { ToastProvider } from '../context/ToastContext';
+
+function App() {
+  return (
+    <ToastProvider>
+      <YourApp />
+    </ToastProvider>
+  );
+}
+```
+
+## Toast Behavior
+
+Toasts are:
+- Displayed in the top-right corner of the viewport
+- Automatically dismissed after a few seconds
+- Stacked vertically when multiple toasts are shown
+- Removed from DOM after animation completes
+
+## Styling
+
+Toasts use brand colors:
+- Primary: `#13ec5b` (green for success)
+- Error: Red tones
+- Warning: Amber/yellow tones
+- Info: Blue tones
+
+Position: `fixed top-4 right-4 z-9999`
+
+## Example Usage
+
+```jsx
+import { useToast } from '../context/ToastContext';
+import { useCart } from '../context/CartContext';
+
+function ProductCard({ product }) {
+  const { showToast } = useToast();
+  const { addToCart } = useCart();
+
+  const handleAddToCart = () => {
+    if (product.stock === 0) {
+      showToast('This product is out of stock', 'warning');
+      return;
+    }
+
+    addToCart(product);
+    showToast(`${product.name} added to cart`, 'success');
+  };
+
+  return (
+    <button onClick={handleAddToCart}>
+      Add to Cart
+    </button>
+  );
+}
+```
+
+## Source Reference
+
+Implementation: `~/workspace/source/src/context/ToastContext.jsx:1-42`

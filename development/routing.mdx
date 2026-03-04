@@ -1,0 +1,397 @@
+---
+title: 'Routing'
+description: 'Learn how React Router powers navigation and route protection in CryptoShop'
+icon: 'route'
+---
+
+<Info>
+  CryptoShop uses **React Router 7** with role-based route protection to separate client and admin experiences.
+</Info>
+
+## Route Architecture
+
+The application has three main route groups:
+
+<CardGroup cols={3}>
+  <Card title="Public Routes" icon="globe">
+    Accessible to all users
+    
+    - `/login`
+    - `/register`
+  </Card>
+  
+  <Card title="Client Routes" icon="user">
+    Protected routes for authenticated users
+    
+    - `/dashboard/shop`
+    - `/dashboard/orders`
+    - `/dashboard/account`
+  </Card>
+  
+  <Card title="Admin Routes" icon="shield">
+    Protected routes for admin users only
+    
+    - `/admin` (dashboard)
+    - `/admin/sales`
+    - `/admin/customers`
+    - `/admin/products`
+  </Card>
+</CardGroup>
+
+## Route Configuration
+
+All routes are configured in the main `App.jsx` component using nested routing:
+
+<CodeGroup>
+```jsx src/App.jsx
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import Login from './pages/Login';
+import Register from './pages/Register';
+import DashboardLayout from './layouts/DashboardLayout';
+import AdminLayout from './layouts/AdminLayout';
+import Shop from './pages/Shop';
+import Orders from './pages/Orders';
+import AccountSettings from './pages/AccountSettings';
+import AdminDashboard from './pages/AdminDashboard';
+import AdminSales from './pages/AdminSales';
+import AdminCustomers from './pages/AdminCustomers';
+import AdminProducts from './pages/AdminProducts';
+import { AuthProvider } from './context/AuthContext';
+import { CartProvider } from './context/CartContext';
+import { SocketProvider } from './context/SocketContext';
+import ProtectedRoute from './components/ProtectedRoute';
+import AdminProtectedRoute from './components/AdminProtectedRoute';
+
+function App() {
+  return (
+    <Router>
+      <AuthProvider>
+        <SocketProvider>
+          <CartProvider>
+            <Routes>
+              {/* Public routes */}
+              <Route path="/login" element={<Login />} />
+              <Route path="/register" element={<Register />} />
+
+              {/* Client protected routes */}
+              <Route path="/dashboard" element={
+                  <ProtectedRoute>
+                    <DashboardLayout />
+                  </ProtectedRoute>
+                }
+              >
+                <Route index element={<Navigate to="/dashboard/shop" replace />} />
+                <Route path="shop" element={<Shop />} />
+                <Route path="orders" element={<Orders />} />
+                <Route path="account" element={<AccountSettings />} />
+                <Route path="history" element={<Navigate to="/dashboard/orders" replace />} />
+              </Route>
+
+              {/* Admin protected routes */}
+              <Route path="/admin" element={
+                <AdminProtectedRoute>
+                  <AdminLayout />
+                </AdminProtectedRoute>
+              }>
+                <Route index element={<AdminDashboard />} />
+                <Route path="sales" element={<AdminSales />} />
+                <Route path="customers" element={<AdminCustomers />} />
+                <Route path="products" element={<AdminProducts />} />
+              </Route>
+
+              {/* Root redirect */}
+              <Route path="/" element={<Navigate to="/dashboard" replace />} />
+            </Routes>
+          </CartProvider>
+        </SocketProvider>
+      </AuthProvider>
+    </Router>
+  );
+}
+
+export default App;
+```
+</CodeGroup>
+
+## Protected Routes
+
+<Warning>
+  All authenticated routes are wrapped with protection components that validate user access before rendering.
+</Warning>
+
+### User Protected Routes
+
+The `ProtectedRoute` component ensures users are authenticated before accessing client pages:
+
+<CodeGroup>
+```jsx src/components/ProtectedRoute.jsx
+import { Navigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+
+const ProtectedRoute = ({ children }) => {
+    const { isAuthenticated, loading } = useAuth();
+
+    if (loading) {
+        return <div style={{
+            height: '100vh',
+            display: 'flex',
+            justifyContent: 'center',
+            alignItems: 'center',
+            color: '#fff'
+        }}>Loading...</div>;
+    }
+
+    if (!isAuthenticated) {
+        return <Navigate to="/login" replace />;
+    }
+
+    return children;
+};
+
+export default ProtectedRoute;
+```
+</CodeGroup>
+
+**Key features:**
+- Shows loading state while checking authentication
+- Redirects to `/login` if not authenticated
+- Uses `replace` to prevent back button issues
+
+### Admin Protected Routes
+
+The `AdminProtectedRoute` component adds role-based access control:
+
+<CodeGroup>
+```jsx src/components/AdminProtectedRoute.jsx
+import { Navigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+
+const AdminProtectedRoute = ({ children }) => {
+    const { user, isAuthenticated, loading } = useAuth();
+
+    if (loading) {
+        return (
+            <div className="flex items-center justify-center min-h-screen">
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-emerald-500"></div>
+            </div>
+        );
+    }
+
+    if (!isAuthenticated || user?.role !== 'admin') {
+        return <Navigate to="/dashboard" replace />;
+    }
+
+    return children;
+};
+
+export default AdminProtectedRoute;
+```
+</CodeGroup>
+
+**Key features:**
+- Checks both authentication AND admin role
+- Redirects non-admin users to `/dashboard`
+- Shows branded loading spinner
+
+## Nested Routing with Layouts
+
+CryptoShop uses nested routing to share layouts across multiple pages:
+
+<Steps>
+  <Step title="Layout component wraps children">
+    The layout component (e.g., `DashboardLayout`) provides the shell (header, navigation, sidebar).
+  </Step>
+  
+  <Step title="React Router renders child routes">
+    The layout uses `<Outlet />` from React Router to render the active child route.
+  </Step>
+  
+  <Step title="Shared UI persists across navigation">
+    When users navigate between `/dashboard/shop` and `/dashboard/orders`, only the content changes—the header stays.
+  </Step>
+</Steps>
+
+### Example: Dashboard Layout
+
+```jsx layouts/DashboardLayout.jsx
+import { Outlet } from 'react-router-dom';
+import Header from '../components/Header';
+
+const DashboardLayout = () => {
+  return (
+    <div className="min-h-screen bg-dark">
+      <Header />
+      <main className="container mx-auto px-4 py-8">
+        <Outlet /> {/* Child routes render here */}
+      </main>
+    </div>
+  );
+};
+
+export default DashboardLayout;
+```
+
+## Route Redirects
+
+The application uses strategic redirects for better UX:
+
+<AccordionGroup>
+  <Accordion title="Root to Dashboard" icon="arrow-right">
+    ```jsx
+    <Route path="/" element={<Navigate to="/dashboard" replace />} />
+    ```
+    
+    Users visiting the root URL are automatically redirected to the dashboard.
+  </Accordion>
+  
+  <Accordion title="Dashboard to Shop" icon="arrow-right">
+    ```jsx
+    <Route path="/dashboard" element={<ProtectedRoute><DashboardLayout /></ProtectedRoute>}>
+      <Route index element={<Navigate to="/dashboard/shop" replace />} />
+    </Route>
+    ```
+    
+    Visiting `/dashboard` redirects to `/dashboard/shop` (the main product catalog).
+  </Accordion>
+  
+  <Accordion title="Legacy History Route" icon="arrow-right">
+    ```jsx
+    <Route path="history" element={<Navigate to="/dashboard/orders" replace />} />
+    ```
+    
+    Backwards compatibility redirect from old URL structure.
+  </Accordion>
+</AccordionGroup>
+
+## Programmatic Navigation
+
+Navigate programmatically using React Router hooks:
+
+### Using useNavigate
+
+```jsx
+import { useNavigate } from 'react-router-dom';
+
+function MyComponent() {
+  const navigate = useNavigate();
+  
+  const handleSuccess = () => {
+    navigate('/dashboard/orders');
+  };
+  
+  const goBack = () => {
+    navigate(-1); // Navigate back one page
+  };
+  
+  return (
+    <button onClick={handleSuccess}>
+      View Orders
+    </button>
+  );
+}
+```
+
+### Navigation After Login
+
+```jsx pages/Login.jsx
+const handleLogin = async (e) => {
+  e.preventDefault();
+  try {
+    const data = await login(email, password);
+    
+    if (data.user.role === 'admin') {
+      navigate('/admin');
+    } else {
+      navigate('/dashboard/shop');
+    }
+  } catch (error) {
+    setError('Invalid credentials');
+  }
+};
+```
+
+## Route Parameters
+
+While the current implementation doesn't use route parameters extensively, you can access them with `useParams`:
+
+```jsx
+import { useParams } from 'react-router-dom';
+
+// Route definition
+<Route path="/products/:id" element={<ProductDetail />} />
+
+// Component
+function ProductDetail() {
+  const { id } = useParams();
+  
+  // Fetch product with id
+}
+```
+
+## Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Always use replace for redirects" icon="rotate-right">
+    Use `replace` prop on `<Navigate>` to avoid polluting browser history:
+    
+    ```jsx
+    <Navigate to="/login" replace />
+    ```
+  </Card>
+  
+  <Card title="Handle loading states" icon="spinner">
+    Show loading UI while authentication state is being determined:
+    
+    ```jsx
+    if (loading) return <LoadingSpinner />;
+    ```
+  </Card>
+  
+  <Card title="Use nested routes for shared layouts" icon="layer-group">
+    Keep common UI (headers, sidebars) in layout components with `<Outlet />`.
+  </Card>
+  
+  <Card title="Validate roles on both client and server" icon="shield-check">
+    Never rely solely on client-side route protection. Always validate on the backend too.
+  </Card>
+</CardGroup>
+
+## Common Routing Patterns
+
+<Tabs>
+  <Tab title="Redirect After Action">
+    ```jsx
+    const handleCheckout = async () => {
+      await createOrder(cartItems);
+      clearCart();
+      navigate('/dashboard/orders');
+    };
+    ```
+  </Tab>
+  
+  <Tab title="Conditional Navigation">
+    ```jsx
+    const { user } = useAuth();
+    
+    useEffect(() => {
+      if (user?.role === 'admin') {
+        navigate('/admin');
+      }
+    }, [user]);
+    ```
+  </Tab>
+  
+  <Tab title="Preventing Navigation">
+    ```jsx
+    const { isAuthenticated } = useAuth();
+    
+    if (!isAuthenticated) {
+      return <Navigate to="/login" replace />;
+    }
+    ```
+  </Tab>
+</Tabs>
+
+<Check>
+  With this routing structure, you have full control over navigation flow and can ensure users only access authorized content.
+</Check>

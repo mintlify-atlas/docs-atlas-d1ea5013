@@ -1,80 +1,230 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: Quickstart Guide
+description: Get up and running with CryptoShop Frontend in under 5 minutes
 ---
 
-## Get started in three steps
+## Welcome to CryptoShop Frontend
 
-Get your documentation site running locally and make your first customization.
-
-### Step 1: Set up your local environment
-
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
-
-### Step 2: Deploy your changes
-
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
-
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
-
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
-
-### Step 3: Go live
-
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
-
-## Next steps
-
-Now that you have your docs running, explore these key features:
-
-<CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
-</CardGroup>
+CryptoShop is a professional e-commerce frontend with **TRX (TRC-20)** cryptocurrency payments, featuring a customer portal and complete administrative panel.
 
 <Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
+This is the frontend application. You'll need the backend API running to use the full functionality.
 </Note>
+
+## Quick Start
+
+<Steps>
+  <Step title="Clone and Install">
+    Clone the repository and install dependencies:
+    
+    ```bash
+    git clone <repository-url>
+    cd crypto-shop-front
+    npm install
+    ```
+  </Step>
+
+  <Step title="Configure Environment">
+    Create a `.env` file in the project root with your backend API URL:
+    
+    ```bash .env
+    # Backend API URL
+    VITE_API_BASE_URL=http://localhost:3000
+    
+    # Socket.io URL
+    VITE_SOCKET_URL=http://localhost:3000
+    ```
+    
+    <Warning>
+    Make sure your backend API is running on the specified URL before starting the frontend.
+    </Warning>
+  </Step>
+
+  <Step title="Start Development Server">
+    Launch the development server:
+    
+    ```bash
+    npm run dev
+    ```
+    
+    The application will start on `http://localhost:5173` by default.
+  </Step>
+
+  <Step title="Access the Application">
+    Open your browser and navigate to:
+    - **Customer Portal**: `http://localhost:5173/dashboard/shop`
+    - **Admin Panel**: `http://localhost:5173/admin`
+    
+    <Note>
+    You'll need to register an account or use admin credentials provided by your backend setup.
+    </Note>
+  </Step>
+</Steps>
+
+## What's Included
+
+CryptoShop Frontend is built with modern technologies and includes:
+
+### For Customers
+
+- **Authentication**: Registration and login system
+- **Product Catalog**: Browse products with categories, stock visibility, and pagination
+- **Shopping Cart**: Full checkout flow with TRX cryptocurrency payments
+- **Orders & Payments**: Unified view with filters, status tracking, and transaction hashes
+- **Blockchain Verification**: Direct links to Tronscan for on-chain transaction validation
+- **User Profile**: Account management with wallet status and balance in header
+
+### For Administrators
+
+- **Dashboard**: Business KPIs (sales, orders, users, fees)
+- **Sales Management**: Order status changes and refunds
+- **Customer Management**: Search, block users, and view metrics
+- **Product Management**: Create, edit, delete, and filter products
+- **Real-time Data**: Live operational data and trends visualization
+
+## Tech Stack
+
+The application is powered by:
+
+<CodeGroup>
+```json package.json
+{
+  "dependencies": {
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "react-router-dom": "^7.13.0",
+    "axios": "^1.13.5",
+    "socket.io-client": "^4.8.3",
+    "tailwindcss": "^4.1.18",
+    "lucide-react": "^0.408.0"
+  }
+}
+```
+</CodeGroup>
+
+- **React 19**: Latest React with improved performance
+- **Vite 7**: Lightning-fast build tool and dev server
+- **React Router 7**: Client-side routing with protected routes
+- **Axios**: HTTP client with interceptors for authentication
+- **Socket.io Client**: Real-time transaction confirmations
+- **Tailwind CSS 4**: Utility-first CSS framework
+- **Lucide React**: Beautiful, consistent icons
+
+## Project Structure
+
+The codebase follows a modular architecture with clear separation of concerns:
+
+```text
+src/
+├── api/            # HTTP services (auth, admin, wallet, orders)
+├── components/     # Reusable UI components (header, modals, protected routes)
+├── context/        # Global state (AuthContext, CartContext, SocketContext)
+├── layouts/        # Client and admin layout wrappers
+├── pages/          # Business views (Shop, Orders, AdminDashboard)
+└── main.jsx        # Application entry point
+```
+
+### Key Architecture Features
+
+<CodeGroup>
+```jsx src/main.jsx
+import React from 'react';
+import ReactDOM from 'react-dom/client';
+import App from './App.jsx';
+import './index.css';
+import { ToastProvider } from './context/ToastContext';
+
+ReactDOM.createRoot(document.getElementById('root')).render(
+  <React.StrictMode>
+    <ToastProvider>
+      <App />
+    </ToastProvider>
+  </React.StrictMode>,
+);
+```
+
+```jsx src/App.jsx (excerpt)
+import { AuthProvider } from './context/AuthContext';
+import { CartProvider } from './context/CartContext';
+import { SocketProvider } from './context/SocketContext';
+import ProtectedRoute from './components/ProtectedRoute';
+import AdminProtectedRoute from './components/AdminProtectedRoute';
+
+function App() {
+  return (
+    <Router>
+      <AuthProvider>
+        <SocketProvider>
+          <CartProvider>
+            <Routes>
+              {/* Routes here */}
+            </Routes>
+          </CartProvider>
+        </SocketProvider>
+      </AuthProvider>
+    </Router>
+  );
+}
+```
+</CodeGroup>
+
+- **Robust Authentication**: Refresh token handling with Axios interceptors
+- **Real-time Events**: Socket.io integration for transaction confirmations
+- **Role-based Navigation**: Protected routes for `user` and `admin` roles
+- **Consistent UI**: Tailwind CSS with UX-focused components
+
+## Available Routes
+
+The application includes the following route structure:
+
+### Customer Routes
+
+| Route | Description |
+|-------|-------------|
+| `/dashboard/shop` | Product catalog and shopping |
+| `/dashboard/orders` | Orders and payment history |
+| `/dashboard/account` | Account settings and profile |
+
+### Admin Routes
+
+| Route | Description |
+|-------|-------------|
+| `/admin` | Dashboard with business KPIs |
+| `/admin/sales` | Sales management and refunds |
+| `/admin/customers` | Customer management |
+| `/admin/products` | Product inventory management |
+
+### Public Routes
+
+| Route | Description |
+|-------|-------------|
+| `/login` | User authentication |
+| `/register` | New user registration |
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Installation" icon="download" href="/installation">
+    Detailed installation instructions and configuration options
+  </Card>
+  
+  <Card title="Architecture" icon="diagram-project" href="/concepts/architecture">
+    Learn about the application architecture and design patterns
+  </Card>
+  
+  <Card title="Components" icon="cube" href="/components/overview">
+    Explore available components and their usage
+  </Card>
+  
+  <Card title="API Reference" icon="plug" href="/api/auth-context">
+    Understand how the frontend integrates with the backend API
+  </Card>
+</CardGroup>
+
+## Need Help?
+
+<Note>
+This project is designed for modern, fast, and scalable e-commerce experiences with cryptocurrency payments and complete administrative operations.
+</Note>
+
+For detailed configuration, deployment, and customization instructions, continue to the [Installation Guide](/installation).

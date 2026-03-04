@@ -1,0 +1,299 @@
+---
+title: 'Sidebar'
+description: 'Fixed navigation sidebar with dynamic menu items and logout functionality'
+icon: 'sidebar'
+---
+
+## Overview
+
+The `Sidebar` component provides the main navigation menu for the application. It displays dynamic navigation items, the CryptoShop logo, user information, and a logout button.
+
+<Frame>
+</Frame>
+
+## Source Location
+
+```
+src/components/Sidebar.jsx
+```
+
+## Props
+
+<ParamField path="navItems" type="array" required>
+  Array of navigation item objects. Each item should have:
+  - `to` (string): Route path
+  - `label` (string): Display text
+  - `icon` (ReactNode): Icon component
+  - `end` (boolean, optional): Exact route matching
+</ParamField>
+
+## Usage
+
+```jsx
+import Sidebar from '../components/Sidebar';
+
+const navigationItems = [
+  {
+    to: '/dashboard',
+    label: 'Dashboard',
+    icon: <HomeIcon />,
+    end: true
+  },
+  {
+    to: '/products',
+    label: 'Products',
+    icon: <ShoppingIcon />
+  },
+  {
+    to: '/orders',
+    label: 'Orders',
+    icon: <OrderIcon />
+  }
+];
+
+function Layout() {
+  return (
+    <div className="flex">
+      <Sidebar navItems={navigationItems} />
+      <main className="flex-1">{/* Content */}</main>
+    </div>
+  );
+}
+```
+
+## Navigation Item Structure
+
+<CodeGroup>
+```jsx User Navigation
+const userNavItems = [
+  {
+    to: '/dashboard',
+    label: 'Dashboard',
+    icon: (
+      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} 
+          d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+      </svg>
+    ),
+    end: true
+  },
+  // ... more items
+];
+```
+
+```jsx Admin Navigation
+const adminNavItems = [
+  {
+    to: '/admin',
+    label: 'Admin Dashboard',
+    icon: <DashboardIcon />,
+    end: true
+  },
+  {
+    to: '/admin/products',
+    label: 'Manage Products',
+    icon: <ProductIcon />
+  },
+  {
+    to: '/admin/orders',
+    label: 'All Orders',
+    icon: <OrderIcon />
+  },
+  {
+    to: '/admin/users',
+    label: 'Users',
+    icon: <UserIcon />
+  }
+];
+```
+</CodeGroup>
+
+## Features
+
+### Logo Section
+
+Displays the CryptoShop branding:
+
+- **Icon**: Emerald square with "C" letter
+- **Text**: "CRYPTO" in dark + "SHOP" in emerald
+- **Styling**: Rounded icon with consistent brand colors
+
+```jsx
+<div className="w-10 h-10 bg-emerald-400 rounded-xl flex items-center justify-center">
+  <span className="text-white font-bold text-lg">C</span>
+</div>
+<span className="text-xl font-bold text-gray-900">
+  CRYPTO<span className="text-emerald-400">SHOP</span>
+</span>
+```
+
+### Dynamic Navigation
+
+Uses React Router's `NavLink` for active state management:
+
+- **Active state**: Emerald background with bold text
+- **Inactive state**: Gray text with hover effect
+- **Icon support**: Each item includes an icon
+- **Exact matching**: Optional `end` prop for exact routes
+
+### User Profile
+
+Displays current user information:
+
+- **Avatar**: Circle with first letter of username
+- **Username**: From AuthContext
+- **Role badge**: "Administrator" or "User"
+- **Truncation**: Long usernames are truncated
+
+### Logout Button
+
+Handles user logout:
+
+- **Async operation**: Calls `logout()` from AuthContext
+- **Redirect**: Navigates to `/login` after logout
+- **Icon**: Logout arrow icon
+- **Hover effect**: Red background on hover
+
+## Context Dependencies
+
+### AuthContext
+
+```jsx
+const { 
+  logout,  // Function to clear session
+  user     // Current user object
+} = useAuth();
+```
+
+### React Router
+
+```jsx
+import { NavLink, useNavigate } from 'react-router-dom';
+
+const navigate = useNavigate();
+```
+
+## Styling
+
+### Container
+
+```jsx
+className="w-64 bg-white border-r border-gray-200 flex flex-col fixed h-screen overflow-y-auto"
+```
+
+- **Width**: Fixed 256px (w-64)
+- **Position**: Fixed to viewport
+- **Height**: Full screen
+- **Overflow**: Scrollable if content exceeds height
+
+### Active Navigation Link
+
+```jsx
+className="flex items-center gap-3 px-4 py-3 rounded-lg bg-emerald-50 text-emerald-600 font-semibold"
+```
+
+### Inactive Navigation Link
+
+```jsx
+className="flex items-center gap-3 px-4 py-3 rounded-lg text-gray-600 hover:bg-gray-50"
+```
+
+## Logout Handler
+
+```jsx
+const handleLogout = async () => {
+  await logout();        // Clear auth state
+  navigate('/login');    // Redirect to login
+};
+```
+
+<Warning>
+  The logout operation is asynchronous. Ensure your `AuthContext.logout()` properly clears tokens and state.
+</Warning>
+
+## User Display Logic
+
+```jsx
+{user && (
+  <div className="flex items-center gap-3 mb-3">
+    <div className="w-10 h-10 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-600 font-bold">
+      {user.username?.charAt(0).toUpperCase() || 'U'}
+    </div>
+    <div className="flex-1 min-w-0">
+      <p className="text-sm font-semibold text-gray-900 truncate">{user.username}</p>
+      <p className="text-xs text-emerald-600 font-mono truncate">
+        {user.role === 'admin' ? 'Administrator' : 'User'}
+      </p>
+    </div>
+  </div>
+)}
+```
+
+## Layout Integration
+
+The Sidebar is typically used in a flex layout:
+
+```jsx
+<div className="flex">
+  <Sidebar navItems={navItems} />
+  <div className="ml-64 flex-1"> {/* Offset by sidebar width */}
+    <AppHeader />
+    <main>{/* Page content */}</main>
+  </div>
+</div>
+```
+
+## Responsive Considerations
+
+<Info>
+  The current implementation is fixed at 256px width. For mobile responsiveness, consider:
+  - Adding a toggle button in AppHeader
+  - Using `translate-x` for slide-in/out animation
+  - Adding a backdrop overlay on mobile
+</Info>
+
+## Example Navigation Configurations
+
+<Tabs>
+  <Tab title="User">
+    ```jsx
+    const userNavItems = [
+      { to: '/dashboard', label: 'Dashboard', icon: <HomeIcon />, end: true },
+      { to: '/products', label: 'Products', icon: <ShopIcon /> },
+      { to: '/orders', label: 'My Orders', icon: <OrderIcon /> },
+      { to: '/profile', label: 'Profile', icon: <UserIcon /> }
+    ];
+    ```
+  </Tab>
+  
+  <Tab title="Admin">
+    ```jsx
+    const adminNavItems = [
+      { to: '/admin', label: 'Dashboard', icon: <DashboardIcon />, end: true },
+      { to: '/admin/products', label: 'Products', icon: <ShopIcon /> },
+      { to: '/admin/orders', label: 'Orders', icon: <OrderIcon /> },
+      { to: '/admin/users', label: 'Users', icon: <UsersIcon /> },
+      { to: '/admin/analytics', label: 'Analytics', icon: <ChartIcon /> }
+    ];
+    ```
+  </Tab>
+</Tabs>
+
+## Best Practices
+
+<Check>Always include the `end` prop for root routes to prevent active state conflicts</Check>
+<Check>Keep navigation items consistent across similar roles</Check>
+<Check>Use semantic SVG icons for accessibility</Check>
+<Check>Ensure logout handler properly clears all auth state</Check>
+
+## Related Components
+
+<CardGroup cols={2}>
+  <Card title="AppHeader" icon="bars" href="/components/app-header">
+    Top navigation header
+  </Card>
+  
+  <Card title="Protected Routes" icon="shield-check" href="/components/protected-routes">
+    Route authentication wrappers
+  </Card>
+</CardGroup>

@@ -1,0 +1,236 @@
+---
+title: 'Order Service API'
+description: 'Service for managing customer orders and payments'
+icon: 'receipt'
+---
+
+## Overview
+
+The `orderService` handles order creation, retrieval, payment processing, and order management.
+
+## Import
+
+```javascript
+import orderService from '../api/orderService';
+```
+
+## Methods
+
+### getUserOrders()
+
+Retrieves orders for the authenticated user with optional filtering.
+
+```javascript
+const loadOrders = async () => {
+  try {
+    const response = await orderService.getUserOrders({
+      page: 1,
+      limit: 10,
+      status: 'completed'
+    });
+    console.log('Orders:', response.orders);
+    console.log('Pagination:', response.pagination);
+  } catch (error) {
+    console.error('Error loading orders:', error);
+  }
+};
+```
+
+<ParamField path="params" type="object">
+  Query parameters for filtering and pagination
+  <Expandable title="properties">
+    <ParamField path="page" type="number" default="1">
+      Page number for pagination
+    </ParamField>
+    <ParamField path="limit" type="number" default="10">
+      Number of orders per page
+    </ParamField>
+    <ParamField path="status" type="string">
+      Filter by order status (completed, pending, refunded, cancelled)
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ResponseField name="orders" type="array">
+  Array of order objects
+</ResponseField>
+
+<ResponseField name="pagination" type="object">
+  Pagination metadata
+  <Expandable title="properties">
+    <ResponseField name="total" type="number">
+      Total number of orders
+    </ResponseField>
+    <ResponseField name="page" type="number">
+      Current page number
+    </ResponseField>
+    <ResponseField name="pages" type="number">
+      Total number of pages
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### getOrder()
+
+Retrieves a single order by ID.
+
+```javascript
+const loadOrderDetails = async (orderId) => {
+  try {
+    const order = await orderService.getOrder(orderId);
+    console.log('Order:', order);
+  } catch (error) {
+    console.error('Error loading order:', error);
+  }
+};
+```
+
+<ParamField path="orderId" type="string" required>
+  Unique order identifier
+</ParamField>
+
+<ResponseField name="order" type="object">
+  Order object with full details including products, status, and transaction info
+</ResponseField>
+
+### createOrder()
+
+Creates a new order.
+
+```javascript
+const placeOrder = async () => {
+  try {
+    const orderData = {
+      products: [
+        { productId: '123', quantity: 2, price: 145.00 }
+      ],
+      total: 290.00,
+      paymentMethod: 'TRC-20'
+    };
+    const response = await orderService.createOrder(orderData);
+    console.log('Order created:', response.order);
+  } catch (error) {
+    console.error('Error creating order:', error);
+  }
+};
+```
+
+<ParamField path="orderData" type="object" required>
+  Order creation data
+  <Expandable title="properties">
+    <ParamField path="products" type="array" required>
+      Array of product objects with productId, quantity, and price
+    </ParamField>
+    <ParamField path="total" type="number" required>
+      Total order amount in TRX
+    </ParamField>
+    <ParamField path="paymentMethod" type="string">
+      Payment method (default: TRC-20)
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ResponseField name="order" type="object">
+  Created order object
+</ResponseField>
+
+### payOrder()
+
+Processes payment for an order.
+
+```javascript
+const handlePayment = async (orderId) => {
+  try {
+    const response = await orderService.payOrder(orderId);
+    console.log('Payment processed:', response);
+  } catch (error) {
+    console.error('Payment failed:', error);
+  }
+};
+```
+
+<ParamField path="orderId" type="string" required>
+  ID of the order to pay
+</ParamField>
+
+<ResponseField name="transactionHash" type="string">
+  TRC-20 transaction hash
+</ResponseField>
+
+<ResponseField name="status" type="string">
+  Updated order status
+</ResponseField>
+
+### cancelOrder()
+
+Cancels a pending order.
+
+```javascript
+const handleCancel = async (orderId) => {
+  try {
+    const response = await orderService.cancelOrder(orderId);
+    console.log('Order cancelled:', response);
+  } catch (error) {
+    console.error('Cancellation failed:', error);
+  }
+};
+```
+
+<ParamField path="orderId" type="string" required>
+  ID of the order to cancel
+</ParamField>
+
+<ResponseField name="order" type="object">
+  Updated order object with cancelled status
+</ResponseField>
+
+### getOrderStatus()
+
+Retrieves the current status of an order.
+
+```javascript
+const checkStatus = async (orderId) => {
+  try {
+    const response = await orderService.getOrderStatus(orderId);
+    console.log('Order status:', response.status);
+  } catch (error) {
+    console.error('Error checking status:', error);
+  }
+};
+```
+
+<ParamField path="orderId" type="string" required>
+  ID of the order to check
+</ParamField>
+
+<ResponseField name="status" type="string">
+  Current order status (pending, completed, refunded, cancelled)
+</ResponseField>
+
+## Order Object Schema
+
+```typescript
+{
+  _id: string,
+  orderId: string,
+  userId: string,
+  products: Array<{
+    productId: string,
+    name: string,
+    quantity: number,
+    price: number
+  }>,
+  total: number,
+  status: 'pending' | 'completed' | 'refunded' | 'cancelled',
+  paymentMethod: string,
+  transactionHash?: string,
+  walletAddress?: string,
+  merchantAddress?: string,
+  createdAt: string,
+  updatedAt: string
+}
+```
+
+## Source Reference
+
+Implementation: `~/workspace/source/src/api/orderService.js:1-60`

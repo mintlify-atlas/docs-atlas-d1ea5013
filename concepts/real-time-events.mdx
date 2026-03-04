@@ -1,0 +1,523 @@
+---
+title: Real-time Events with Socket.io
+description: WebSocket integration for live transaction confirmations and instant updates
+icon: bolt
+---
+
+## Overview
+
+CryptoShop uses Socket.io for real-time bidirectional communication between the client and server. This enables instant payment confirmations, live order updates, and notification delivery without polling.
+
+## Socket.io Architecture
+
+```mermaid
+graph LR
+    A[Client] -->|WebSocket| B[Socket.io Server]
+    B -->|Blockchain Event| C[Payment Processor]
+    C -->|Confirmation| B
+    B -->|transaction:confirmed| A
+    A -->|join-user| B
+    D[Admin Client] -->|WebSocket| B
+    B -->|new-order| D
+```
+
+## Socket Context Implementation
+
+### Context Setup
+
+The SocketContext manages WebSocket connections and event subscriptions:
+
+<CodeGroup>
+```jsx SocketContext.jsx
+import { createContext, useContext, useEffect, useState, useRef } from 'react';
+import { io } from 'socket.io-client';
+import { useAuth } from './AuthContext';
+import { useToast } from './ToastContext';
+
+const SocketContext = createContext(null);
+
+export const useSocket = () => {
+  return useContext(SocketContext);
+};
+```
+</CodeGroup>
+
+### Connection Lifecycle
+
+Socket connections are created when a user authenticates and destroyed on logout:
+
+<CodeGroup>
+```jsx Connection Management
+const { user, isAuthenticated } = useAuth();
+const [socket, setSocket] = useState(null);
+
+useEffect(() => {
+  if (isAuthenticated && user) {
+    const socketUrl = import.meta.env.VITE_SOCKET_URL || 'http://localhost:3000';
+    const newSocket = io(socketUrl, {
+      withCredentials: true,
+      transports: ['websocket', 'polling']
+    });
+    
+    newSocket.on('connect', () => {
+      console.log('Socket connected');
+      newSocket.emit('join-user', user.id);
+    });
+    
+    newSocket.on('connect_error', (error) => {
+      console.error('Socket connection error:', error);
+    });
+    
+    setSocket(newSocket);
+    
+    return () => {
+      newSocket.disconnect();
+      setSocket(null);
+    };
+  } else {
+    if (socket) {
+      socket.disconnect();
+      setSocket(null);
+    }
+  }
+}, [user, isAuthenticated]);
+```
+</CodeGroup>
+
+<Note>
+The socket connection depends on `AuthContext`, so `SocketProvider` must be nested inside `AuthProvider` in the component tree.
+</Note>
+
+### Transport Configuration
+
+Socket.io uses a fallback mechanism for maximum compatibility:
+
+<CodeGroup>
+```javascript Transport Options
+const newSocket = io(socketUrl, {
+  withCredentials: true,
+  transports: ['websocket', 'polling']
+});
+```
+</CodeGroup>
+
+| Transport | Priority | Description |
+|-----------|----------|-------------|
+| `websocket` | 1 | Fast, bidirectional, low-latency |
+| `polling` | 2 | Fallback for restricted networks |
+
+## User Room System
+
+### Joining User Room
+
+When a socket connects, it joins a user-specific room for targeted messages:
+
+<CodeGroup>
+```jsx Join User Room
+newSocket.on('connect', () => {
+  newSocket.emit('join-user', user.id);
+});
+```
+</CodeGroup>
+
+This allows the server to emit events only to specific users:
+
+<CodeGroup>
+```javascript Server-side (example)
+io.to(`user:${userId}`).emit('transaction:confirmed', {
+  orderId: order._id,
+  message: 'Your payment has been confirmed!',
+  transaction: transactionData
+});
+```
+</CodeGroup>
+
+## Event Handling
+
+### Transaction Confirmation Events
+
+The most critical event is `transaction:confirmed`, which notifies users when their payment is verified:
+
+<CodeGroup>
+```jsx Transaction Listener
+newSocket.on('transaction:confirmed', (data) => {
+  showToast(
+    data.message || 'Tu compra ha sido confirmada',
+    'success'
+  );
+  
+  // Trigger all registered callbacks
+  confirmationCallbacksRef.current.forEach(callback => callback(data));
+});
+```
+</CodeGroup>
+
+### Callback Registration Pattern
+
+Components can register callbacks to react to transaction confirmations:
+
+<CodeGroup>
+```jsx Callback System
+const confirmationCallbacksRef = useRef([]);
+
+const onTransactionConfirmed = (callback) => {
+  confirmationCallbacksRef.current.push(callback);
+  
+  // Return unsubscribe function
+  return () => {
+    confirmationCallbacksRef.current = confirmationCallbacksRef.current.filter(
+      cb => cb !== callback
+    );
+  };
+};
+```
+</CodeGroup>
+
+<Tip>
+The `onTransactionConfirmed` function returns a cleanup function. Always call this in your component's cleanup to prevent memory leaks.
+</Tip>
+
+## Using Socket Events in Components
+
+### Subscribe to Transaction Events
+
+<CodeGroup>
+```jsx Component Example
+import { useSocket } from '../context/SocketContext';
+import { useEffect } from 'react';
+
+function OrdersPage() {
+  const { onTransactionConfirmed } = useSocket();
+  
+  useEffect(() => {
+    const unsubscribe = onTransactionConfirmed((data) => {
+      console.log('Payment confirmed:', data);
+      
+      // Refresh orders list
+      fetchOrders();
+      
+      // Update UI
+      showNotification('Payment received!', 'success');
+    });
+    
+    // Cleanup: remove listener when component unmounts
+    return () => unsubscribe();
+  }, []);
+  
+  return <div>{/* Orders UI */}</div>;
+}
+```
+</CodeGroup>
+
+### Multiple Event Handlers
+
+Multiple components can subscribe to the same event:
+
+<CodeGroup>
+```jsx Orders Component
+useEffect(() => {
+  const unsubscribe = onTransactionConfirmed((data) => {
+    // Refresh orders table
+    fetchOrders();
+  });
+  return () => unsubscribe();
+}, []);
+```
+
+```jsx Wallet Component
+useEffect(() => {
+  const unsubscribe = onTransactionConfirmed((data) => {
+    // Update wallet balance
+    refreshWalletBalance();
+  });
+  return () => unsubscribe();
+}, []);
+```
+
+```jsx Notifications Component
+useEffect(() => {
+  const unsubscribe = onTransactionConfirmed((data) => {
+    // Add to notifications list
+    addNotification(data.message);
+  });
+  return () => unsubscribe();
+}, []);
+```
+</CodeGroup>
+
+## Event Cleanup
+
+### Proper Cleanup on Disconnect
+
+Always clean up event listeners to prevent memory leaks:
+
+<CodeGroup>
+```jsx Cleanup Pattern
+return () => {
+  newSocket.off('transaction:confirmed');
+  newSocket.disconnect();
+  setSocket(null);
+};
+```
+</CodeGroup>
+
+### Component Unmount Cleanup
+
+<CodeGroup>
+```jsx Component Cleanup
+useEffect(() => {
+  const unsubscribe = onTransactionConfirmed(handleTransaction);
+  
+  return () => {
+    unsubscribe(); // Remove from callback array
+  };
+}, []);
+```
+</CodeGroup>
+
+## Toast Notifications
+
+Socket events integrate with the toast notification system:
+
+<CodeGroup>
+```jsx Toast Integration
+import { useToast } from './ToastContext';
+
+const { showToast } = useToast();
+
+newSocket.on('transaction:confirmed', (data) => {
+  showToast(
+    data.message || 'Tu compra ha sido confirmada',
+    'success'
+  );
+});
+```
+</CodeGroup>
+
+## Connection States
+
+### Monitoring Connection Status
+
+<CodeGroup>
+```jsx Connection States
+const [isConnected, setIsConnected] = useState(false);
+
+newSocket.on('connect', () => {
+  setIsConnected(true);
+});
+
+newSocket.on('disconnect', () => {
+  setIsConnected(false);
+});
+
+newSocket.on('connect_error', (error) => {
+  console.error('Connection error:', error);
+  setIsConnected(false);
+});
+```
+</CodeGroup>
+
+### Displaying Connection Status
+
+<CodeGroup>
+```jsx Status Indicator
+function ConnectionStatus() {
+  const { socket } = useSocket();
+  const [isConnected, setIsConnected] = useState(false);
+  
+  useEffect(() => {
+    if (!socket) return;
+    
+    const handleConnect = () => setIsConnected(true);
+    const handleDisconnect = () => setIsConnected(false);
+    
+    socket.on('connect', handleConnect);
+    socket.on('disconnect', handleDisconnect);
+    
+    setIsConnected(socket.connected);
+    
+    return () => {
+      socket.off('connect', handleConnect);
+      socket.off('disconnect', handleDisconnect);
+    };
+  }, [socket]);
+  
+  return (
+    <div className={isConnected ? 'text-green-500' : 'text-red-500'}>
+      {isConnected ? 'Connected' : 'Disconnected'}
+    </div>
+  );
+}
+```
+</CodeGroup>
+
+## Environment Configuration
+
+### Socket URL Configuration
+
+<CodeGroup>
+```bash .env
+VITE_SOCKET_URL=https://api.cryptoshop.com
+```
+
+```jsx Reading Config
+const socketUrl = import.meta.env.VITE_SOCKET_URL || 'http://localhost:3000';
+```
+</CodeGroup>
+
+<Warning>
+Always use HTTPS/WSS in production to ensure encrypted communication:
+```javascript
+const socketUrl = process.env.NODE_ENV === 'production'
+  ? 'https://api.cryptoshop.com'
+  : 'http://localhost:3000';
+```
+</Warning>
+
+## Event Types Reference
+
+### Client → Server Events
+
+| Event | Payload | Description |
+|-------|---------|-------------|
+| `join-user` | `userId: string` | Join user-specific room |
+
+### Server → Client Events
+
+| Event | Payload | Description |
+|-------|---------|-------------|
+| `transaction:confirmed` | `{orderId, message, transaction}` | Payment confirmed on blockchain |
+| `connect` | - | Socket connection established |
+| `disconnect` | - | Socket connection lost |
+| `connect_error` | `error: Error` | Connection failed |
+
+## Best Practices
+
+<AccordionGroup>
+  <Accordion title="Always Clean Up Listeners">
+    Remove event listeners when components unmount:
+    ```jsx
+    return () => {
+      socket.off('transaction:confirmed', handler);
+    };
+    ```
+  </Accordion>
+  
+  <Accordion title="Use Callback Refs for Dynamic Handlers">
+    Store callbacks in refs to avoid recreating listeners:
+    ```jsx
+    const confirmationCallbacksRef = useRef([]);
+    ```
+  </Accordion>
+  
+  <Accordion title="Depend on Authentication">
+    Only connect sockets for authenticated users:
+    ```jsx
+    if (isAuthenticated && user) {
+      // Create socket connection
+    }
+    ```
+  </Accordion>
+  
+  <Accordion title="Handle Reconnection">
+    Socket.io automatically reconnects, but rejoin rooms:
+    ```jsx
+    socket.on('connect', () => {
+      socket.emit('join-user', user.id);
+    });
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Debugging Socket Connections
+
+### Enable Debug Logging
+
+<CodeGroup>
+```javascript Development Mode
+const newSocket = io(socketUrl, {
+  withCredentials: true,
+  transports: ['websocket', 'polling'],
+  debug: process.env.NODE_ENV === 'development'
+});
+```
+
+```javascript Browser Console
+localStorage.debug = 'socket.io-client:*';
+```
+</CodeGroup>
+
+### Common Issues
+
+<AccordionGroup>
+  <Accordion title="Connection Refused">
+    Check that:
+    - Backend server is running
+    - `VITE_SOCKET_URL` is correct
+    - CORS is configured on backend
+    - Firewall allows WebSocket connections
+  </Accordion>
+  
+  <Accordion title="Events Not Received">
+    Verify:
+    - Socket is connected: `socket.connected`
+    - User joined room: `join-user` was emitted
+    - Event listener is registered before event fires
+    - Cleanup didn't remove the listener too early
+  </Accordion>
+  
+  <Accordion title="Multiple Connections">
+    Prevent duplicate sockets:
+    - Only create socket when `isAuthenticated` changes
+    - Disconnect old socket before creating new one
+    - Use `StrictMode` carefully in development
+  </Accordion>
+</AccordionGroup>
+
+## Testing Socket Integration
+
+### Mock Socket Context for Tests
+
+<CodeGroup>
+```jsx Mock Provider
+const MockSocketProvider = ({ children }) => {
+  const mockSocket = {
+    emit: jest.fn(),
+    on: jest.fn(),
+    off: jest.fn(),
+    connected: true
+  };
+  
+  const mockOnTransactionConfirmed = (callback) => {
+    // Store callback for manual triggering
+    return () => {}; // Unsubscribe
+  };
+  
+  return (
+    <SocketContext.Provider value={{ socket: mockSocket, onTransactionConfirmed: mockOnTransactionConfirmed }}>
+      {children}
+    </SocketContext.Provider>
+  );
+};
+```
+</CodeGroup>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Crypto Payments" icon="bitcoin" href="/concepts/crypto-payments">
+    Learn how payments trigger socket events
+  </Card>
+  
+  <Card title="Authentication" icon="lock" href="/concepts/authentication">
+    Understand socket authentication flow
+  </Card>
+  
+  <Card title="Toast Context" icon="bell" href="/api/toast-context">
+    Integrate socket events with notifications
+  </Card>
+  
+  <Card title="Environment Setup" icon="gear" href="/development/environment-setup">
+    Configure socket URLs for development
+  </Card>
+</CardGroup>

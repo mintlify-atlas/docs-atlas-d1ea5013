@@ -1,0 +1,248 @@
+---
+title: Introduction
+description: Modern e-commerce frontend with TRX (TRC-20) cryptocurrency payments, customer portal, and admin dashboard
+mode: custom
+---
+
+<div className="relative overflow-hidden bg-gradient-to-br from-[#102216] via-[#0d1b13] to-[#0a1510] dark:from-[#102216] dark:via-[#0d1b13] dark:to-[#0a1510] py-20">
+  <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGRlZnM+PHBhdHRlcm4gaWQ9ImdyaWQiIHdpZHRoPSI2MCIgaGVpZ2h0PSI2MCIgcGF0dGVyblVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PHBhdGggZD0iTSAxMCAwIEwgMCAwIDAgMTAiIGZpbGw9Im5vbmUiIHN0cm9rZT0icmdiYSgyNTUsMjU1LDI1NSwwLjAzKSIgc3Ryb2tlLXdpZHRoPSIxIi8+PC9wYXR0ZXJuPjwvZGVmcz48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSJ1cmwoI2dyaWQpIi8+PC9zdmc+')] opacity-40"></div>
+  
+  <div className="relative max-w-6xl mx-auto px-6 lg:px-8">
+    <div className="text-center">
+      <h1 className="text-5xl md:text-6xl lg:text-7xl font-bold text-white mb-6">
+        CryptoShop Frontend
+      </h1>
+      <p className="text-xl md:text-2xl text-gray-300 max-w-3xl mx-auto mb-10">
+        A modern e-commerce frontend built with React, featuring TRX (TRC-20) cryptocurrency payments, real-time transaction tracking, and comprehensive admin tools
+      </p>
+      
+      <div className="flex flex-wrap items-center justify-center gap-4">
+        <a
+          href="/quickstart"
+          className="inline-flex items-center px-8 py-3.5 rounded-lg bg-[#13ec5b] text-[#102216] font-semibold hover:bg-[#0fd954] transition-colors shadow-lg shadow-[#13ec5b]/20"
+        >
+          Get Started
+          <svg className="ml-2 w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
+          </svg>
+        </a>
+        <a
+          href="/concepts/architecture"
+          className="inline-flex items-center px-8 py-3.5 rounded-lg border-2 border-white/20 bg-white/5 text-white font-semibold hover:bg-white/10 hover:border-[#13ec5b]/50 transition-colors backdrop-blur-sm"
+        >
+          View Architecture
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div className="mt-16 mb-16 max-w-5xl mx-auto px-6">
+  <div className="mb-16">
+    <h2 className="text-3xl font-bold text-gray-900 dark:text-white mb-4">
+      Get started in minutes
+    </h2>
+    <p className="text-lg text-gray-600 dark:text-gray-400 mb-8">
+      Follow these steps to set up the CryptoShop frontend on your local machine
+    </p>
+
+    <Steps>
+      <Step title="Clone the repository">
+        Clone the project from GitHub and navigate to the directory:
+        
+        ```bash
+        git clone https://github.com/peLuis123/crypto-shop-frontend.git
+        cd crypto-shop-frontend
+        ```
+      </Step>
+
+      <Step title="Install dependencies">
+        Install all required packages using npm:
+        
+        ```bash
+        npm install
+        ```
+        
+        This installs React 19, Vite 7, Tailwind CSS 4, Socket.io client, Axios, and other dependencies.
+      </Step>
+
+      <Step title="Configure environment variables">
+        Create a `.env` file in the root directory with your backend API URL:
+        
+        ```env
+        VITE_API_BASE_URL=http://localhost:3000
+        VITE_SOCKET_URL=http://localhost:3000
+        ```
+        
+        <Note>
+          The backend API must be running for the frontend to function properly. Ensure your backend server is configured and accessible at the specified URL.
+        </Note>
+      </Step>
+
+      <Step title="Start the development server">
+        Launch the Vite development server:
+        
+        ```bash
+        npm run dev
+        ```
+        
+        The application will be available at `http://localhost:5173` by default. You can now register a user account and start exploring the shop.
+      </Step>
+    </Steps>
+  </div>
+
+  <div className="mb-16">
+    <h2 className="text-3xl font-bold text-gray-900 dark:text-white mb-4">
+      Explore by topic
+    </h2>
+    <p className="text-lg text-gray-600 dark:text-gray-400 mb-8">
+      Learn about the key features and concepts powering CryptoShop
+    </p>
+
+    <CardGroup cols={2}>
+      <Card
+        title="Architecture"
+        icon="sitemap"
+        href="/concepts/architecture"
+      >
+        Understand the modular structure, context providers, and component hierarchy
+      </Card>
+      <Card
+        title="Crypto Payments"
+        icon="coins"
+        href="/concepts/crypto-payments"
+      >
+        Learn how TRX (TRC-20) payments are integrated with blockchain verification
+      </Card>
+      <Card
+        title="Authentication"
+        icon="shield-halved"
+        href="/concepts/authentication"
+      >
+        Discover token-based auth with refresh tokens and role-based access control
+      </Card>
+      <Card
+        title="Real-time Events"
+        icon="bolt"
+        href="/concepts/real-time-events"
+      >
+        See how Socket.io powers live transaction updates and order notifications
+      </Card>
+    </CardGroup>
+  </div>
+
+  <div className="mb-16">
+    <h2 className="text-3xl font-bold text-gray-900 dark:text-white mb-4">
+      Key features
+    </h2>
+    <p className="text-lg text-gray-600 dark:text-gray-400 mb-8">
+      Everything you need to build a crypto-enabled e-commerce experience
+    </p>
+
+    <CardGroup cols={3}>
+      <Card
+        title="Customer Portal"
+        icon="store"
+        href="/features/customer-portal"
+      >
+        Browse products, manage cart, and complete TRX payments
+      </Card>
+      <Card
+        title="Admin Dashboard"
+        icon="chart-line"
+        href="/features/admin-dashboard"
+      >
+        Track KPIs, manage products, view sales, and monitor customers
+      </Card>
+      <Card
+        title="Shopping Cart"
+        icon="cart-shopping"
+        href="/features/shopping-cart"
+      >
+        Real-time wallet balance checks and seamless checkout flow
+      </Card>
+      <Card
+        title="Order Management"
+        icon="file-invoice"
+        href="/features/order-management"
+      >
+        View order history, payment status, and Tronscan transaction links
+      </Card>
+      <Card
+        title="Protected Routes"
+        icon="lock"
+        href="/components/protected-routes"
+      >
+        Role-based routing for customer and admin access levels
+      </Card>
+      <Card
+        title="Toast Notifications"
+        icon="bell"
+        href="/components/toast"
+      >
+        User-friendly alerts for actions, errors, and success messages
+      </Card>
+    </CardGroup>
+  </div>
+
+  <div className="mb-16">
+    <h2 className="text-3xl font-bold text-gray-900 dark:text-white mb-4">
+      Technical foundation
+    </h2>
+    <p className="text-lg text-gray-600 dark:text-gray-400 mb-8">
+      Built with modern tools and best practices
+    </p>
+
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="p-6 rounded-xl border border-gray-200 dark:border-[#27272a] bg-gray-50 dark:bg-[#1a1d27] hover:border-[#13ec5b] dark:hover:border-[#13ec5b] transition-colors">
+        <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-3">React 19 + Vite 7</h3>
+        <p className="text-gray-600 dark:text-gray-400">
+          Lightning-fast development with Hot Module Replacement and optimized production builds
+        </p>
+      </div>
+      
+      <div className="p-6 rounded-xl border border-gray-200 dark:border-[#27272a] bg-gray-50 dark:bg-[#1a1d27] hover:border-[#13ec5b] dark:hover:border-[#13ec5b] transition-colors">
+        <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-3">Tailwind CSS 4</h3>
+        <p className="text-gray-600 dark:text-gray-400">
+          Utility-first styling with custom brand colors and dark mode support
+        </p>
+      </div>
+      
+      <div className="p-6 rounded-xl border border-gray-200 dark:border-[#27272a] bg-gray-50 dark:bg-[#1a1d27] hover:border-[#13ec5b] dark:hover:border-[#13ec5b] transition-colors">
+        <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-3">Socket.io Client</h3>
+        <p className="text-gray-600 dark:text-gray-400">
+          WebSocket connections for real-time transaction confirmations and notifications
+        </p>
+      </div>
+      
+      <div className="p-6 rounded-xl border border-gray-200 dark:border-[#27272a] bg-gray-50 dark:bg-[#1a1d27] hover:border-[#13ec5b] dark:hover:border-[#13ec5b] transition-colors">
+        <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-3">Axios with Interceptors</h3>
+        <p className="text-gray-600 dark:text-gray-400">
+          Robust HTTP client with automatic token refresh and error handling
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div className="mt-20 mb-16 max-w-5xl mx-auto px-6">
+  <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#102216] to-[#13ec5b]/20 dark:from-[#102216] dark:to-[#13ec5b]/10 p-8 md:p-12 border border-[#13ec5b]/30">
+    <div className="relative z-10">
+      <h2 className="text-3xl md:text-4xl font-bold text-white mb-4">
+        Ready to build with crypto payments?
+      </h2>
+      <p className="text-lg text-gray-300 mb-8 max-w-2xl">
+        Dive into the documentation and start integrating TRX payments into your e-commerce experience
+      </p>
+      <a
+        href="/quickstart"
+        className="inline-flex items-center px-8 py-3.5 rounded-lg bg-[#13ec5b] text-[#102216] font-semibold hover:bg-[#0fd954] transition-colors shadow-lg"
+      >
+        Start Building
+        <svg className="ml-2 w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
+        </svg>
+      </a>
+    </div>
+  </div>
+</div>

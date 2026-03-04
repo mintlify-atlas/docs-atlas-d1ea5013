@@ -1,0 +1,287 @@
+---
+title: 'User Service API'
+description: 'User profile and security management service'
+icon: 'user'
+---
+
+## Overview
+
+The `userService` provides methods for managing user profiles, passwords, and two-factor authentication (2FA).
+
+## Import
+
+```javascript
+import userService from '../api/userService';
+```
+
+## Profile Methods
+
+### getProfile()
+
+Retrieves the authenticated user's profile information.
+
+```javascript
+const loadProfile = async () => {
+  try {
+    const response = await userService.getProfile();
+    console.log('User:', response.user);
+  } catch (error) {
+    console.error('Error loading profile:', error);
+  }
+};
+```
+
+<ResponseField name="user" type="object">
+  User profile object
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">
+      User ID
+    </ResponseField>
+    <ResponseField name="email" type="string">
+      User email address
+    </ResponseField>
+    <ResponseField name="username" type="string">
+      Username
+    </ResponseField>
+    <ResponseField name="role" type="string">
+      User role (customer, admin)
+    </ResponseField>
+    <ResponseField name="wallet" type="object">
+      Wallet information
+    </ResponseField>
+    <ResponseField name="twoFactorEnabled" type="boolean">
+      Whether 2FA is enabled
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### updateProfile()
+
+Updates the user's profile information.
+
+```javascript
+const saveProfile = async () => {
+  try {
+    const updates = {
+      username: 'newusername',
+      email: 'newemail@example.com'
+    };
+    const response = await userService.updateProfile(updates);
+    console.log('Profile updated:', response.user);
+  } catch (error) {
+    console.error('Update failed:', error);
+  }
+};
+```
+
+<ParamField path="userData" type="object" required>
+  User data to update
+  <Expandable title="properties">
+    <ParamField path="username" type="string">
+      New username
+    </ParamField>
+    <ParamField path="email" type="string">
+      New email address
+    </ParamField>
+    <ParamField path="firstName" type="string">
+      First name
+    </ParamField>
+    <ParamField path="lastName" type="string">
+      Last name
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ResponseField name="user" type="object">
+  Updated user object
+</ResponseField>
+
+## Security Methods
+
+### changePassword()
+
+Changes the user's password.
+
+```javascript
+const updatePassword = async () => {
+  try {
+    const response = await userService.changePassword(
+      'currentPassword123',
+      'newSecurePassword456'
+    );
+    console.log('Password changed:', response.message);
+  } catch (error) {
+    console.error('Password change failed:', error);
+  }
+};
+```
+
+<ParamField path="oldPassword" type="string" required>
+  Current password for verification
+</ParamField>
+
+<ParamField path="newPassword" type="string" required>
+  New password (must meet security requirements)
+</ParamField>
+
+<ResponseField name="message" type="string">
+  Success message
+</ResponseField>
+
+### enable2FA()
+
+Enables two-factor authentication for the user's account.
+
+```javascript
+const setup2FA = async () => {
+  try {
+    const response = await userService.enable2FA();
+    console.log('2FA Secret:', response.secret);
+    console.log('QR Code:', response.qrCode);
+  } catch (error) {
+    console.error('2FA setup failed:', error);
+  }
+};
+```
+
+<ResponseField name="secret" type="string">
+  2FA secret key for manual entry
+</ResponseField>
+
+<ResponseField name="qrCode" type="string">
+  QR code image data URL for scanning with authenticator apps
+</ResponseField>
+
+### verify2FA()
+
+Verifies a 2FA code to complete setup or for login.
+
+```javascript
+const verifyCode = async (code) => {
+  try {
+    const response = await userService.verify2FA(code);
+    console.log('2FA verified:', response.verified);
+  } catch (error) {
+    console.error('Verification failed:', error);
+  }
+};
+```
+
+<ParamField path="code" type="string" required>
+  6-digit 2FA code from authenticator app
+</ParamField>
+
+<ResponseField name="verified" type="boolean">
+  Whether the code was valid
+</ResponseField>
+
+### disable2FA()
+
+Disables two-factor authentication.
+
+```javascript
+const disable2FA = async (code) => {
+  try {
+    const response = await userService.disable2FA(code);
+    console.log('2FA disabled:', response.message);
+  } catch (error) {
+    console.error('Failed to disable 2FA:', error);
+  }
+};
+```
+
+<ParamField path="code" type="string" required>
+  6-digit 2FA code for verification before disabling
+</ParamField>
+
+<ResponseField name="message" type="string">
+  Success message
+</ResponseField>
+
+## Complete Example
+
+```jsx
+import { useState } from 'react';
+import userService from '../api/userService';
+import { useToast } from '../context/ToastContext';
+
+function ProfileSettings() {
+  const { showToast } = useToast();
+  const [oldPassword, setOldPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+
+  const handlePasswordChange = async (e) => {
+    e.preventDefault();
+    try {
+      await userService.changePassword(oldPassword, newPassword);
+      showToast('Password updated successfully', 'success');
+      setOldPassword('');
+      setNewPassword('');
+    } catch (error) {
+      showToast(error.response?.data?.error || 'Failed to update password', 'error');
+    }
+  };
+
+  const handleEnable2FA = async () => {
+    try {
+      const response = await userService.enable2FA();
+      // Show QR code modal with response.qrCode
+      showToast('Scan the QR code with your authenticator app', 'info');
+    } catch (error) {
+      showToast('Failed to enable 2FA', 'error');
+    }
+  };
+
+  return (
+    <div>
+      <form onSubmit={handlePasswordChange}>
+        <input 
+          type="password" 
+          value={oldPassword} 
+          onChange={(e) => setOldPassword(e.target.value)}
+          placeholder="Current password"
+        />
+        <input 
+          type="password" 
+          value={newPassword} 
+          onChange={(e) => setNewPassword(e.target.value)}
+          placeholder="New password"
+        />
+        <button type="submit">Change Password</button>
+      </form>
+
+      <button onClick={handleEnable2FA}>Enable 2FA</button>
+    </div>
+  );
+}
+```
+
+## API Endpoints
+
+<ParamField path="GET /api/auth/profile" type="endpoint">
+  Get user profile
+</ParamField>
+
+<ParamField path="PUT /api/auth/profile" type="endpoint">
+  Update user profile
+</ParamField>
+
+<ParamField path="POST /api/auth/change-password" type="endpoint">
+  Change password
+</ParamField>
+
+<ParamField path="POST /api/auth/2fa/enable" type="endpoint">
+  Enable 2FA
+</ParamField>
+
+<ParamField path="POST /api/auth/2fa/verify" type="endpoint">
+  Verify 2FA code
+</ParamField>
+
+<ParamField path="POST /api/auth/2fa/disable" type="endpoint">
+  Disable 2FA
+</ParamField>
+
+## Source Reference
+
+Implementation: `~/workspace/source/src/api/userService.js:1-63`

@@ -1,0 +1,226 @@
+---
+title: 'AppHeader'
+description: 'Sticky top navigation bar with search, wallet info, and cart display'
+icon: 'bars'
+---
+
+## Overview
+
+The `AppHeader` component is a sticky header that displays at the top of all authenticated pages. It provides quick access to search, wallet information, cart status, and user profile details.
+
+<Frame>
+</Frame>
+
+## Source Location
+
+```
+src/components/AppHeader.jsx
+```
+
+## Props
+
+<ParamField path="showSearch" type="boolean" default="true">
+  Controls whether the search bar is displayed in the header.
+</ParamField>
+
+<ParamField path="showCart" type="boolean" default="true">
+  Controls whether the cart icon and badge are displayed.
+</ParamField>
+
+## Usage
+
+```jsx
+import AppHeader from '../components/AppHeader';
+
+function Dashboard() {
+  return (
+    <div>
+      <AppHeader showSearch={true} showCart={true} />
+      {/* Page content */}
+    </div>
+  );
+}
+```
+
+### Without Search Bar
+
+```jsx
+<AppHeader showSearch={false} showCart={true} />
+```
+
+### Without Cart
+
+```jsx
+<AppHeader showSearch={true} showCart={false} />
+```
+
+## Features
+
+### Search Bar
+
+When `showSearch={true}`, displays a full-width search input:
+
+- Placeholder: "Search products, brands, or categories..."
+- Magnifying glass icon
+- Focus state with emerald ring
+- Max width of 2xl (672px)
+
+### Wallet Display
+
+Shows connected wallet information (hidden on mobile `<lg`):
+
+- **Balance**: Real-time TRX balance from wallet
+- **Address**: Shortened format (first 5 + last 4 characters)
+- **Status**: Green indicator dot
+- **Loading state**: "Loading..." when fetching balance
+
+### Cart Button
+
+When `showCart={true}`, displays shopping cart icon:
+
+- Shopping bag icon
+- Badge with item count (only shows if count > 0)
+- Hover effect with background color change
+- Emerald badge color
+
+### User Profile
+
+Displays user information (hidden on mobile `<md`):
+
+- **Avatar**: Circle with first letter of username
+- **Username**: From AuthContext or role-based default
+- **Role badge**: "Administrator" or "User"
+- **Color**: Emerald for role label
+
+## Context Dependencies
+
+### CartContext
+
+```jsx
+const { 
+  cartItemCount,      // Number of items in cart
+  walletAddress,      // Connected wallet address
+  walletBalance,      // Current TRX balance
+  walletLoading       // Loading state
+} = useCart();
+```
+
+### AuthContext
+
+```jsx
+const { 
+  user  // User object with username and role
+} = useAuth();
+```
+
+## Styling
+
+### Container
+
+```jsx
+className="sticky top-0 z-40 bg-white/90 backdrop-blur border-b border-gray-200/80 px-8 py-3"
+```
+
+- **Position**: Sticky to top
+- **Z-index**: 40 (above content)
+- **Background**: White with 90% opacity + backdrop blur
+- **Border**: Bottom border with subtle gray
+
+### Search Input
+
+```jsx
+className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all"
+```
+
+### Cart Badge
+
+```jsx
+className="absolute -top-1 -right-1 min-w-5 h-5 px-1 bg-emerald-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center"
+```
+
+## Responsive Behavior
+
+<AccordionGroup>
+  <Accordion title="Mobile (< 768px)">
+    - Search bar: Full width or hidden
+    - Wallet display: Hidden
+    - Cart button: Visible
+    - User profile: Hidden
+  </Accordion>
+  
+  <Accordion title="Tablet (768px - 1024px)">
+    - Search bar: Full width
+    - Wallet display: Hidden
+    - Cart button: Visible
+    - User profile: Visible
+  </Accordion>
+  
+  <Accordion title="Desktop (> 1024px)">
+    - Search bar: Full width (max 2xl)
+    - Wallet display: Visible
+    - Cart button: Visible
+    - User profile: Visible
+  </Accordion>
+</AccordionGroup>
+
+## Data Flow
+
+```mermaid
+graph TD
+    A[AppHeader] --> B[CartContext]
+    A --> C[AuthContext]
+    B --> D[cartItemCount]
+    B --> E[walletAddress]
+    B --> F[walletBalance]
+    C --> G[user.username]
+    C --> H[user.role]
+```
+
+## Wallet Address Formatting
+
+The component automatically shortens wallet addresses:
+
+```jsx
+const shortWallet = walletAddress
+  ? `${walletAddress.substring(0, 5)}...${walletAddress.substring(walletAddress.length - 4)}`
+  : 'Wallet not linked';
+```
+
+**Example**: `TLR3qG5yjpGKzW9x1B2n4Rr6S7T8U9v` → `TLR3q...8U9v`
+
+## Balance Formatting
+
+Balance is formatted to 2 decimal places:
+
+```jsx
+const walletBalanceLabel = walletLoading
+  ? 'Loading...'
+  : `${(parseFloat(walletBalance) || 0).toFixed(2)} TRX`;
+```
+
+## User Display Logic
+
+```jsx
+const userName = user?.username || `${user?.role === 'admin' ? 'Admin' : 'TRC-20'} User`;
+const userInitial = userName.charAt(0).toUpperCase();
+const roleLabel = user?.role === 'admin' ? 'Administrator' : 'User';
+```
+
+## Best Practices
+
+<Check>Use `showSearch={false}` on pages where search isn't relevant</Check>
+<Check>Use `showCart={false}` on checkout/order pages</Check>
+<Check>Ensure CartContext and AuthContext are available</Check>
+<Warning>Component requires both contexts to function properly</Warning>
+
+## Related Components
+
+<CardGroup cols={2}>
+  <Card title="Sidebar" icon="sidebar" href="/components/sidebar">
+    Main navigation sidebar
+  </Card>
+  
+  <Card title="CartModal" icon="shopping-cart" href="/components/cart-modal">
+    Shopping cart overlay
+  </Card>
+</CardGroup>

@@ -1,0 +1,157 @@
+---
+title: 'SocketContext API'
+description: 'Real-time WebSocket connection for transaction confirmations'
+icon: 'satellite-dish'
+---
+
+## Overview
+
+The `SocketContext` manages WebSocket connections using Socket.IO for real-time TRC-20 transaction notifications and confirmations.
+
+## Exports
+
+### useSocket Hook
+
+Access the socket connection and transaction listeners.
+
+```jsx
+import { useSocket } from '../context/SocketContext';
+
+function CheckoutPage() {
+  const { socket, onTransactionConfirmed } = useSocket();
+}
+```
+
+<ResponseField name="socket" type="Socket | null">
+  Socket.IO client instance, or `null` if not connected
+</ResponseField>
+
+<ResponseField name="onTransactionConfirmed" type="function">
+  Register a callback for transaction confirmation events
+</ResponseField>
+
+## Methods
+
+### onTransactionConfirmed()
+
+Registers a callback function to be invoked when a transaction is confirmed on the blockchain.
+
+```jsx
+import { useEffect } from 'react';
+import { useSocket } from '../context/SocketContext';
+import { useCart } from '../context/CartContext';
+
+function OrderHistory() {
+  const { onTransactionConfirmed } = useSocket();
+  const { refreshWallet } = useCart();
+
+  useEffect(() => {
+    if (onTransactionConfirmed) {
+      const unsubscribe = onTransactionConfirmed(async (data) => {
+        console.log('Transaction confirmed:', data);
+        await refreshWallet();
+        // Reload orders...
+      });
+
+      return () => unsubscribe();
+    }
+  }, [onTransactionConfirmed]);
+}
+```
+
+<ParamField path="callback" type="function" required>
+  Callback function invoked when a transaction is confirmed
+  <Expandable title="parameters">
+    <ParamField path="data" type="object">
+      Transaction confirmation data
+      <Expandable title="properties">
+        <ParamField path="message" type="string">
+          Confirmation message
+        </ParamField>
+        <ParamField path="transactionHash" type="string">
+          TRC-20 transaction hash
+        </ParamField>
+        <ParamField path="orderId" type="string">
+          Associated order ID
+        </ParamField>
+      </Expandable>
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ResponseField name="unsubscribe" type="function">
+  Returns a cleanup function to remove the callback
+</ResponseField>
+
+## SocketProvider Component
+
+Wrap your application with `SocketProvider` to enable WebSocket connections.
+
+```jsx
+import { SocketProvider } from '../context/SocketContext';
+import { AuthProvider } from '../context/AuthProvider';
+import { ToastProvider } from '../context/ToastContext';
+
+function App() {
+  return (
+    <AuthProvider>
+      <ToastProvider>
+        <SocketProvider>
+          <YourApp />
+        </SocketProvider>
+      </ToastProvider>
+    </AuthProvider>
+  );
+}
+```
+
+<Warning>
+`SocketProvider` requires both `AuthProvider` and `ToastProvider` to be ancestors.
+</Warning>
+
+## Connection Behavior
+
+The socket connection:
+- Automatically connects when user authenticates
+- Emits `join-user` event with user ID on connect
+- Disconnects when user logs out
+- Displays toast notifications on transaction confirmations
+- Handles connection errors gracefully
+
+## Socket Configuration
+
+Connection URL is configured via environment variable:
+
+```bash
+VITE_SOCKET_URL=http://localhost:3000
+```
+
+Transports: WebSocket (preferred), long-polling (fallback)
+
+Credentials: Sent with requests for authentication
+
+## Events
+
+### Incoming Events
+
+<ParamField path="connect" type="event">
+  Socket connection established
+</ParamField>
+
+<ParamField path="connect_error" type="event">
+  Connection error occurred
+</ParamField>
+
+<ParamField path="transaction:confirmed" type="event">
+  TRC-20 transaction confirmed on blockchain
+</ParamField>
+
+### Outgoing Events
+
+<ParamField path="join-user" type="event">
+  Emitted on connect with user ID to join user-specific room
+</ParamField>
+
+## Source Reference
+
+Implementation: `~/workspace/source/src/context/SocketContext.jsx:1-74`

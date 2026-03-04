@@ -1,0 +1,221 @@
+---
+title: 'Wallet Service API'
+description: 'TRC-20 wallet and transaction management service'
+icon: 'wallet'
+---
+
+## Overview
+
+The `walletService` provides methods for managing TRC-20 wallets, checking balances, and retrieving transaction history.
+
+## Import
+
+```javascript
+import walletService from '../api/walletService';
+```
+
+## Methods
+
+### getWalletInfo()
+
+Retrieves complete wallet information including balance and address.
+
+```javascript
+const loadWallet = async () => {
+  try {
+    const wallet = await walletService.getWalletInfo();
+    console.log('Balance:', wallet.balance, 'TRX');
+    console.log('Address:', wallet.address);
+  } catch (error) {
+    console.error('Error loading wallet:', error);
+  }
+};
+```
+
+<ResponseField name="balance" type="number">
+  Current wallet balance in TRX
+</ResponseField>
+
+<ResponseField name="address" type="string">
+  TRC-20 wallet address
+</ResponseField>
+
+### getWalletBalance()
+
+Retrieves only the wallet balance.
+
+```javascript
+const checkBalance = async () => {
+  try {
+    const response = await walletService.getWalletBalance();
+    console.log('Balance:', response.balance, 'TRX');
+  } catch (error) {
+    console.error('Error checking balance:', error);
+  }
+};
+```
+
+<ResponseField name="balance" type="number">
+  Current wallet balance in TRX
+</ResponseField>
+
+### getWalletAddress()
+
+Retrieves only the wallet address.
+
+```javascript
+const getAddress = async () => {
+  try {
+    const response = await walletService.getWalletAddress();
+    console.log('Address:', response.address);
+  } catch (error) {
+    console.error('Error getting address:', error);
+  }
+};
+```
+
+<ResponseField name="address" type="string">
+  TRC-20 wallet address
+</ResponseField>
+
+### getWalletTransactions()
+
+Retrieves transaction history with optional filters.
+
+```javascript
+const loadTransactions = async () => {
+  try {
+    const filters = {
+      status: 'completed',
+      page: 1,
+      limit: 10
+    };
+    const response = await walletService.getWalletTransactions(filters);
+    console.log('Transactions:', response.transactions);
+  } catch (error) {
+    console.error('Error loading transactions:', error);
+  }
+};
+```
+
+<ParamField path="filters" type="object">
+  Query parameters for filtering transactions
+  <Expandable title="properties">
+    <ParamField path="status" type="string">
+      Filter by transaction status (pending, completed, failed)
+    </ParamField>
+    <ParamField path="page" type="number">
+      Page number for pagination
+    </ParamField>
+    <ParamField path="limit" type="number">
+      Number of transactions per page
+    </ParamField>
+    <ParamField path="startDate" type="string">
+      Filter transactions after this date
+    </ParamField>
+    <ParamField path="endDate" type="string">
+      Filter transactions before this date
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ResponseField name="transactions" type="array">
+  Array of transaction objects
+  <Expandable title="transaction schema">
+    <ResponseField name="_id" type="string">
+      Transaction ID
+    </ResponseField>
+    <ResponseField name="transactionHash" type="string">
+      TRC-20 blockchain transaction hash
+    </ResponseField>
+    <ResponseField name="amount" type="number">
+      Transaction amount in TRX
+    </ResponseField>
+    <ResponseField name="status" type="string">
+      Transaction status (pending, completed, failed)
+    </ResponseField>
+    <ResponseField name="type" type="string">
+      Transaction type (payment, refund)
+    </ResponseField>
+    <ResponseField name="createdAt" type="string">
+      Transaction timestamp
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### getTransaction()
+
+Retrieves details of a specific transaction.
+
+```javascript
+const loadTransactionDetails = async (transactionId) => {
+  try {
+    const transaction = await walletService.getTransaction(transactionId);
+    console.log('Transaction:', transaction);
+  } catch (error) {
+    console.error('Error loading transaction:', error);
+  }
+};
+```
+
+<ParamField path="transactionId" type="string" required>
+  Unique transaction identifier
+</ParamField>
+
+<ResponseField name="transaction" type="object">
+  Complete transaction object with all details
+</ResponseField>
+
+## Integration Example
+
+```jsx
+import { useEffect } from 'react';
+import { useCart } from '../context/CartContext';
+import walletService from '../api/walletService';
+
+function WalletDisplay() {
+  const { walletBalance, walletAddress, loadWalletInfo } = useCart();
+
+  useEffect(() => {
+    loadWalletInfo();
+  }, []);
+
+  const handleRefresh = async () => {
+    await loadWalletInfo();
+  };
+
+  return (
+    <div>
+      <p>Balance: {walletBalance} TRX</p>
+      <p>Address: {walletAddress}</p>
+      <button onClick={handleRefresh}>Refresh</button>
+    </div>
+  );
+}
+```
+
+## API Endpoints
+
+<ParamField path="GET /api/wallet" type="endpoint">
+  Get wallet info (balance + address)
+</ParamField>
+
+<ParamField path="GET /api/wallet/balance" type="endpoint">
+  Get wallet balance only
+</ParamField>
+
+<ParamField path="GET /api/wallet/address" type="endpoint">
+  Get wallet address only
+</ParamField>
+
+<ParamField path="GET /api/transactions" type="endpoint">
+  Get transaction history
+</ParamField>
+
+<ParamField path="GET /api/transactions/:id" type="endpoint">
+  Get single transaction
+</ParamField>
+
+## Source Reference
+
+Implementation: `~/workspace/source/src/api/walletService.js:1-52`

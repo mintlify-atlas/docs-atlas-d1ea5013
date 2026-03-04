@@ -1,0 +1,284 @@
+---
+title: 'Customer Pages API'
+description: 'Customer-facing page components and their props'
+icon: 'store'
+---
+
+## Overview
+
+Customer-facing pages provide the shopping experience, including product browsing, cart management, and order history.
+
+## Shop Page
+
+The main shopping interface with product catalog and cart functionality.
+
+### Component
+
+```jsx
+import Shop from '../pages/Shop';
+
+function App() {
+  return <Shop />;
+}
+```
+
+### Features
+
+<ParamField path="Product Catalog" type="feature">
+  Browse products with filtering by category (all, electronics, fashion, home, sports)
+</ParamField>
+
+<ParamField path="Pagination" type="feature">
+  12 products per page with navigation controls
+</ParamField>
+
+<ParamField path="Cart Management" type="feature">
+  Add to cart, buy now, view cart modal
+</ParamField>
+
+<ParamField path="Stock Validation" type="feature">
+  Prevents adding out-of-stock items
+</ParamField>
+
+### Key Functions
+
+#### buyNow(product)
+
+Opens checkout modal for immediate purchase of a single product.
+
+```jsx
+const buyNow = (product) => {
+  addToCart(product);
+  setBuyNowProductId(product._id);
+  setCheckoutAmount(product.price);
+  setIsCheckoutOpen(true);
+};
+```
+
+#### handleCartCheckout()
+
+Opens checkout modal for all items in cart.
+
+```jsx
+const handleCartCheckout = () => {
+  if (cartItemCount === 0 || cartTotal === 0) {
+    showToast('Your cart is empty or has invalid amount', 'error');
+    return;
+  }
+  setCheckoutAmount(cartTotal);
+  setIsCheckoutOpen(true);
+};
+```
+
+### State Management
+
+<ResponseField name="products" type="array">
+  Product list loaded from API or fallback mock data
+</ResponseField>
+
+<ResponseField name="selectedCategory" type="string">
+  Currently selected category filter
+</ResponseField>
+
+<ResponseField name="currentPage" type="number">
+  Active page number for pagination
+</ResponseField>
+
+<ResponseField name="isCartOpen" type="boolean">
+  Cart modal visibility state
+</ResponseField>
+
+<ResponseField name="isCheckoutOpen" type="boolean">
+  Checkout modal visibility state
+</ResponseField>
+
+### Usage Example
+
+```jsx
+import { useCart } from '../context/CartContext';
+import { useToast } from '../context/ToastContext';
+
+function CustomShop() {
+  const { addToCart, cartItemCount } = useCart();
+  const { showToast } = useToast();
+
+  const handleAddProduct = (product) => {
+    if (product.stock === 0) {
+      showToast('Out of stock', 'warning');
+      return;
+    }
+    addToCart(product);
+    showToast(`${product.name} added to cart`, 'success');
+  };
+}
+```
+
+## Order History Page
+
+Displays user's order history with transaction details.
+
+### Component
+
+```jsx
+import OrderHistory from '../pages/OrderHistory';
+
+function App() {
+  return <OrderHistory />;
+}
+```
+
+### Features
+
+<ParamField path="Order Tabs" type="feature">
+  Filter orders by status (all, completed, pending, refunded, cancelled)
+</ParamField>
+
+<ParamField path="Search" type="feature">
+  Search by order ID or transaction hash
+</ParamField>
+
+<ParamField path="Pagination" type="feature">
+  10 orders per page with API-based pagination
+</ParamField>
+
+<ParamField path="Real-time Updates" type="feature">
+  Listens for transaction confirmations via WebSocket
+</ParamField>
+
+<ParamField path="Transaction Links" type="feature">
+  Direct links to TronScan blockchain explorer
+</ParamField>
+
+### Key Functions
+
+#### loadOrders()
+
+Fetches orders from API with current filters and pagination.
+
+```jsx
+const loadOrders = async () => {
+  try {
+    setLoading(true);
+    const response = await orderService.getUserOrders({
+      page: currentPage,
+      limit: 10,
+      status: activeTab !== 'all' ? activeTab : undefined
+    });
+    setOrders(response.orders);
+    setPagination(response.pagination);
+  } catch (error) {
+    showToast('Failed to load orders', 'error');
+  } finally {
+    setLoading(false);
+  }
+};
+```
+
+#### handleViewDetails(order)
+
+Opens modal with complete order details.
+
+```jsx
+const handleViewDetails = (order) => {
+  setSelectedOrder(order);
+  setIsModalOpen(true);
+};
+```
+
+### Real-time Transaction Updates
+
+```jsx
+useEffect(() => {
+  if (onTransactionConfirmed) {
+    const unsubscribe = onTransactionConfirmed(async (data) => {
+      await loadOrders();
+      await refreshWallet();
+    });
+    return () => unsubscribe();
+  }
+}, [onTransactionConfirmed]);
+```
+
+### State Management
+
+<ResponseField name="orders" type="array">
+  Current page of orders
+</ResponseField>
+
+<ResponseField name="activeTab" type="string">
+  Selected status filter
+</ResponseField>
+
+<ResponseField name="searchQuery" type="string">
+  Search input value
+</ResponseField>
+
+<ResponseField name="pagination" type="object">
+  API pagination metadata (total, page, pages)
+</ResponseField>
+
+<ResponseField name="statusStats" type="object">
+  Order counts by status
+</ResponseField>
+
+<ResponseField name="totalSpentValue" type="number">
+  Total spent (completed - refunded)
+</ResponseField>
+
+### Order Display
+
+Each order shows:
+- Order ID and creation date
+- Product thumbnails and quantities
+- Total amount in TRX
+- Payment method (TRC-20)
+- Transaction hash with TronScan link
+- Status badge (completed, pending, refunded)
+- Details button
+
+### Order Details Modal
+
+Full order information including:
+- Order ID and timestamp
+- Status badge
+- Total amount and payment method
+- Transaction hash with blockchain link
+- Wallet addresses (customer and merchant)
+- Product list with images and quantities
+- Subtotal and total
+
+## Integration Example
+
+```jsx
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import Shop from './pages/Shop';
+import OrderHistory from './pages/OrderHistory';
+import { AuthProvider } from './context/AuthContext';
+import { CartProvider } from './context/CartContext';
+import { SocketProvider } from './context/SocketContext';
+import { ToastProvider } from './context/ToastContext';
+
+function App() {
+  return (
+    <AuthProvider>
+      <ToastProvider>
+        <CartProvider>
+          <SocketProvider>
+            <BrowserRouter>
+              <Routes>
+                <Route path="/shop" element={<Shop />} />
+                <Route path="/orders" element={<OrderHistory />} />
+              </Routes>
+            </BrowserRouter>
+          </SocketProvider>
+        </CartProvider>
+      </ToastProvider>
+    </AuthProvider>
+  );
+}
+```
+
+## Source Reference
+
+- Shop: `~/workspace/source/src/pages/Shop.jsx:1-382`
+- OrderHistory: `~/workspace/source/src/pages/OrderHistory.jsx:1-520`

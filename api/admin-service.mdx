@@ -1,0 +1,334 @@
+---
+title: 'Admin Service API'
+description: 'Administrative functions for managing the e-commerce platform'
+icon: 'shield-halved'
+---
+
+## Overview
+
+The `adminService` provides administrative functions for managing dashboard statistics, sales, customers, and products.
+
+## Import
+
+```javascript
+import adminService from '../api/adminService';
+```
+
+## Dashboard Methods
+
+### getStats()
+
+Retrieves comprehensive dashboard statistics including revenue, orders, and trends.
+
+```javascript
+const loadDashboardStats = async () => {
+  try {
+    const response = await adminService.getStats();
+    console.log('Stats:', response.stats);
+    console.log('Chart Data:', response.chartData);
+    console.log('Recent Sales:', response.recentSales);
+    console.log('Top Products:', response.topProducts);
+  } catch (error) {
+    console.error('Error loading stats:', error);
+  }
+};
+```
+
+<ResponseField name="stats" type="object">
+  Dashboard statistics
+  <Expandable title="properties">
+    <ResponseField name="totals" type="object">
+      Total values
+      <Expandable title="fields">
+        <ResponseField name="totalRevenue" type="number">
+          Total revenue in TRX
+        </ResponseField>
+        <ResponseField name="totalOrders" type="number">
+          Total number of orders
+        </ResponseField>
+        <ResponseField name="activeUsers" type="number">
+          Number of active users
+        </ResponseField>
+        <ResponseField name="networkFees" type="number">
+          Total TRC-20 network fees
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+    <ResponseField name="trends" type="object">
+      Percentage changes
+      <Expandable title="fields">
+        <ResponseField name="revenueChange" type="number">
+          Revenue change percentage
+        </ResponseField>
+        <ResponseField name="ordersChange" type="number">
+          Orders change percentage
+        </ResponseField>
+        <ResponseField name="usersChange" type="number">
+          Users change percentage
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="chartData" type="array">
+  Revenue over time data points for charts
+</ResponseField>
+
+<ResponseField name="recentSales" type="array">
+  Recent sales transactions
+</ResponseField>
+
+<ResponseField name="topProducts" type="array">
+  Best-selling products
+</ResponseField>
+
+## Sales Methods
+
+### getSales()
+
+Retrieves sales/orders with filtering and pagination.
+
+```javascript
+const loadSales = async () => {
+  try {
+    const response = await adminService.getSales('completed', 1, 10);
+    console.log('Sales:', response.sales);
+    console.log('Pagination:', response.pagination);
+  } catch (error) {
+    console.error('Error loading sales:', error);
+  }
+};
+```
+
+<ParamField path="status" type="string | null">
+  Filter by status (completed, pending, refunded) or null for all
+</ParamField>
+
+<ParamField path="page" type="number" default="1">
+  Page number
+</ParamField>
+
+<ParamField path="limit" type="number" default="10">
+  Results per page
+</ParamField>
+
+<ResponseField name="sales" type="array">
+  Array of order/sale objects
+</ResponseField>
+
+<ResponseField name="pagination" type="object">
+  Pagination metadata (total, page, pages)
+</ResponseField>
+
+### updateOrderStatus()
+
+Updates the status of an order.
+
+```javascript
+const changeStatus = async (orderId) => {
+  try {
+    const response = await adminService.updateOrderStatus(orderId, 'completed');
+    console.log('Order updated:', response);
+  } catch (error) {
+    console.error('Status update failed:', error);
+  }
+};
+```
+
+<ParamField path="orderId" type="string" required>
+  Order ID to update
+</ParamField>
+
+<ParamField path="status" type="string" required>
+  New status (pending, completed, refunded, cancelled)
+</ParamField>
+
+### refundOrder()
+
+Initiates a refund for a completed order.
+
+```javascript
+const processRefund = async (orderId) => {
+  try {
+    const response = await adminService.refundOrder(orderId);
+    console.log('Refund processed:', response);
+  } catch (error) {
+    console.error('Refund failed:', error);
+  }
+};
+```
+
+<ParamField path="orderId" type="string" required>
+  Order ID to refund
+</ParamField>
+
+## Customer Methods
+
+### getCustomers()
+
+Retrieves customer list with search and pagination.
+
+```javascript
+const loadCustomers = async () => {
+  try {
+    const response = await adminService.getCustomers('john', 1, 10);
+    console.log('Customers:', response.customers);
+  } catch (error) {
+    console.error('Error loading customers:', error);
+  }
+};
+```
+
+<ParamField path="search" type="string" default="">
+  Search query for filtering customers
+</ParamField>
+
+<ParamField path="page" type="number" default="1">
+  Page number
+</ParamField>
+
+<ParamField path="limit" type="number" default="10">
+  Results per page
+</ParamField>
+
+### blockCustomer()
+
+Blocks or unblocks a customer account.
+
+```javascript
+const toggleBlock = async (customerId, isActive) => {
+  try {
+    await adminService.blockCustomer(customerId, isActive);
+  } catch (error) {
+    console.error('Error:', error);
+  }
+};
+```
+
+<ParamField path="customerId" type="string" required>
+  Customer ID
+</ParamField>
+
+<ParamField path="isActive" type="boolean" required>
+  Account active status (false to block)
+</ParamField>
+
+### exportCustomers()
+
+Exports customer data.
+
+```javascript
+const handleExport = async () => {
+  try {
+    const data = await adminService.exportCustomers();
+    console.log('Export data:', data);
+  } catch (error) {
+    console.error('Export failed:', error);
+  }
+};
+```
+
+## Product Management Methods
+
+### getAdminProducts()
+
+Retrieves products with admin-level details.
+
+```javascript
+const loadProducts = async () => {
+  try {
+    const response = await adminService.getAdminProducts('headphones', 'electronics', 1, 10);
+    console.log('Products:', response.products);
+  } catch (error) {
+    console.error('Error:', error);
+  }
+};
+```
+
+<ParamField path="search" type="string" default="">
+  Search query
+</ParamField>
+
+<ParamField path="category" type="string" default="">
+  Filter by category
+</ParamField>
+
+<ParamField path="page" type="number" default="1">
+  Page number
+</ParamField>
+
+<ParamField path="limit" type="number" default="10">
+  Results per page
+</ParamField>
+
+### createAdminProduct()
+
+Creates a new product.
+
+```javascript
+const addProduct = async () => {
+  try {
+    const productData = {
+      name: 'New Product',
+      category: 'electronics',
+      price: 199.99,
+      stock: 50,
+      description: 'Product description'
+    };
+    const response = await adminService.createAdminProduct(productData);
+    console.log('Product created:', response);
+  } catch (error) {
+    console.error('Error:', error);
+  }
+};
+```
+
+<ParamField path="productData" type="object" required>
+  Product data including name, category, price, stock
+</ParamField>
+
+### updateAdminProduct()
+
+Updates an existing product.
+
+```javascript
+const updateProduct = async (productId) => {
+  try {
+    const updates = { price: 149.99, stock: 30 };
+    await adminService.updateAdminProduct(productId, updates);
+  } catch (error) {
+    console.error('Error:', error);
+  }
+};
+```
+
+<ParamField path="productId" type="string" required>
+  Product ID
+</ParamField>
+
+<ParamField path="productData" type="object" required>
+  Updated product fields
+</ParamField>
+
+### deleteAdminProduct()
+
+Deletes a product.
+
+```javascript
+const removeProduct = async (productId) => {
+  try {
+    await adminService.deleteAdminProduct(productId);
+  } catch (error) {
+    console.error('Error:', error);
+  }
+};
+```
+
+<ParamField path="productId" type="string" required>
+  Product ID to delete
+</ParamField>
+
+## Source Reference
+
+Implementation: `~/workspace/source/src/api/adminService.js:1-98`

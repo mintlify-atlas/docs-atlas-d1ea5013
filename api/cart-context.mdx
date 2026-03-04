@@ -1,0 +1,189 @@
+---
+title: 'CartContext API'
+description: 'Shopping cart and wallet balance management context'
+icon: 'cart-shopping'
+---
+
+## Overview
+
+The `CartContext` manages shopping cart state and integrates with the user's TRC-20 wallet for real-time balance tracking.
+
+## Exports
+
+### useCart Hook
+
+Access cart and wallet state from any component.
+
+```jsx
+import { useCart } from '../context/CartContext';
+
+function ShopPage() {
+  const { 
+    cartItems, 
+    addToCart, 
+    removeFromCart, 
+    cartTotal, 
+    walletBalance 
+  } = useCart();
+}
+```
+
+<ResponseField name="cartItems" type="array">
+  Array of products currently in the cart
+</ResponseField>
+
+<ResponseField name="cartItemCount" type="number">
+  Total number of items in cart (sum of quantities)
+</ResponseField>
+
+<ResponseField name="cartTotal" type="number">
+  Total price of all items in cart
+</ResponseField>
+
+<ResponseField name="walletBalance" type="number | null">
+  Current TRC-20 wallet balance in TRX
+</ResponseField>
+
+<ResponseField name="walletAddress" type="string | null">
+  User's TRC-20 wallet address
+</ResponseField>
+
+<ResponseField name="walletLoading" type="boolean">
+  Whether wallet info is being loaded
+</ResponseField>
+
+## Methods
+
+### addToCart()
+
+Adds a product to the shopping cart. If the product already exists, increments quantity.
+
+```jsx
+const handleAddToCart = () => {
+  addToCart({
+    _id: '123',
+    name: 'Wireless Headphones',
+    price: 145.00,
+    stock: 12,
+    category: 'electronics'
+  });
+};
+```
+
+<ParamField path="product" type="object" required>
+  Product object to add to cart
+  <Expandable title="properties">
+    <ParamField path="_id" type="string" required>
+      Unique product identifier
+    </ParamField>
+    <ParamField path="name" type="string" required>
+      Product name
+    </ParamField>
+    <ParamField path="price" type="number" required>
+      Product price in TRX
+    </ParamField>
+    <ParamField path="stock" type="number">
+      Available stock quantity
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+### removeFromCart()
+
+Removes a product completely from the cart.
+
+```jsx
+const handleRemove = (productId) => {
+  removeFromCart(productId);
+};
+```
+
+<ParamField path="productId" type="string" required>
+  ID of the product to remove
+</ParamField>
+
+### updateQuantity()
+
+Updates the quantity of a product in the cart by a delta value.
+
+```jsx
+// Increase quantity by 1
+updateQuantity('product-123', 1);
+
+// Decrease quantity by 1
+updateQuantity('product-123', -1);
+```
+
+<ParamField path="productId" type="string" required>
+  ID of the product to update
+</ParamField>
+
+<ParamField path="delta" type="number" required>
+  Change in quantity (positive or negative)
+</ParamField>
+
+### clearCart()
+
+Removes all items from the cart.
+
+```jsx
+const handleClearCart = () => {
+  clearCart();
+};
+```
+
+### loadWalletInfo()
+
+Manually refreshes wallet balance and address from the backend.
+
+```jsx
+const handleRefresh = async () => {
+  await loadWalletInfo();
+};
+```
+
+### refreshWallet()
+
+Alias for `loadWalletInfo()`. Use to refresh wallet data after transactions.
+
+```jsx
+const handleTransactionComplete = async () => {
+  await refreshWallet();
+};
+```
+
+## CartProvider Component
+
+Wrap your application with `CartProvider` to enable cart context.
+
+```jsx
+import { CartProvider } from '../context/CartContext';
+import { AuthProvider } from '../context/AuthContext';
+
+function App() {
+  return (
+    <AuthProvider>
+      <CartProvider>
+        <YourApp />
+      </CartProvider>
+    </AuthProvider>
+  );
+}
+```
+
+<Warning>
+The `CartProvider` depends on `AuthProvider` and must be nested inside it.
+</Warning>
+
+## Automatic Wallet Loading
+
+Wallet information is automatically loaded when:
+- User authenticates
+- Authentication state changes
+- Component mounts with authenticated user
+
+Wallet data is cleared when the user logs out.
+
+## Source Reference
+
+Implementation: `~/workspace/source/src/context/CartContext.jsx:1-102`

@@ -1,0 +1,178 @@
+---
+title: 'Product Service API'
+description: 'Service for fetching and searching products'
+icon: 'box'
+---
+
+## Overview
+
+The `productService` provides methods for retrieving product data from the backend API.
+
+## Import
+
+```javascript
+import productService from '../api/productService';
+```
+
+## Methods
+
+### getProducts()
+
+Retrieves all available products.
+
+```javascript
+const loadProducts = async () => {
+  try {
+    const response = await productService.getProducts();
+    console.log('Products:', response.products || response);
+  } catch (error) {
+    console.error('Error loading products:', error);
+  }
+};
+```
+
+<ResponseField name="products" type="array">
+  Array of product objects
+  <Expandable title="product schema">
+    <ResponseField name="_id" type="string">
+      Unique product identifier
+    </ResponseField>
+    <ResponseField name="name" type="string">
+      Product name
+    </ResponseField>
+    <ResponseField name="category" type="string">
+      Product category (electronics, fashion, home, sports)
+    </ResponseField>
+    <ResponseField name="price" type="number">
+      Product price in TRX
+    </ResponseField>
+    <ResponseField name="stock" type="number">
+      Available stock quantity
+    </ResponseField>
+    <ResponseField name="rating" type="number">
+      Average customer rating (0-5)
+    </ResponseField>
+    <ResponseField name="reviews" type="number">
+      Number of customer reviews
+    </ResponseField>
+    <ResponseField name="image" type="string">
+      Product image URL or emoji
+    </ResponseField>
+    <ResponseField name="color" type="string">
+      Product color variant
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### getProductsByCategory()
+
+Retrieves products filtered by category.
+
+```javascript
+const loadElectronics = async () => {
+  try {
+    const response = await productService.getProductsByCategory('electronics');
+    console.log('Electronics:', response.products || response);
+  } catch (error) {
+    console.error('Error loading products:', error);
+  }
+};
+```
+
+<ParamField path="category" type="string" required>
+  Product category to filter by
+  <Expandable title="valid categories">
+    - `electronics` - Electronic devices and gadgets
+    - `fashion` - Clothing and accessories
+    - `home` - Home and garden products
+    - `sports` - Sports and fitness equipment
+  </Expandable>
+</ParamField>
+
+<ResponseField name="products" type="array">
+  Array of product objects matching the category
+</ResponseField>
+
+### getProduct()
+
+Retrieves a single product by ID.
+
+```javascript
+const loadProductDetails = async (productId) => {
+  try {
+    const product = await productService.getProduct(productId);
+    console.log('Product details:', product);
+  } catch (error) {
+    console.error('Error loading product:', error);
+  }
+};
+```
+
+<ParamField path="productId" type="string" required>
+  Unique identifier of the product
+</ParamField>
+
+<ResponseField name="product" type="object">
+  Single product object with full details
+</ResponseField>
+
+### searchProducts()
+
+Searches products by query string.
+
+```javascript
+const handleSearch = async (searchTerm) => {
+  try {
+    const response = await productService.searchProducts(searchTerm);
+    console.log('Search results:', response.products || response);
+  } catch (error) {
+    console.error('Search failed:', error);
+  }
+};
+```
+
+<ParamField path="query" type="string" required>
+  Search query string
+</ParamField>
+
+<ResponseField name="products" type="array">
+  Array of products matching the search query
+</ResponseField>
+
+## Error Handling
+
+All methods throw errors on failure. Use try/catch blocks:
+
+```javascript
+try {
+  const products = await productService.getProducts();
+} catch (error) {
+  if (error.response?.status === 404) {
+    console.error('Products not found');
+  } else {
+    console.error('Failed to load products:', error.message);
+  }
+}
+```
+
+## API Endpoints
+
+<ParamField path="GET /api/products" type="endpoint">
+  Get all products
+</ParamField>
+
+<ParamField path="GET /api/products?category=electronics" type="endpoint">
+  Get products by category
+</ParamField>
+
+<ParamField path="GET /api/products/:id" type="endpoint">
+  Get single product
+</ParamField>
+
+<ParamField path="GET /api/products/search?q=headphones" type="endpoint">
+  Search products
+</ParamField>
+
+## Source Reference
+
+Implementation: `~/workspace/source/src/api/productService.js:1-42`

@@ -1,0 +1,464 @@
+---
+title: Crypto Payment Integration
+description: TRX (TRON) cryptocurrency payment processing with real-time confirmation
+icon: bitcoin
+---
+
+## Overview
+
+CryptoShop processes payments using TRX (TRON) cryptocurrency on the TRC-20 network. The system includes wallet management, transaction monitoring, and real-time payment confirmation via Socket.io.
+
+## Payment Flow
+
+```mermaid
+sequenceDiagram
+    participant User
+    participant CheckoutModal
+    participant WalletService
+    participant OrderService
+    participant Backend
+    participant Blockchain
+    participant Socket
+    
+    User->>CheckoutModal: Click "Confirm Payment"
+    CheckoutModal->>WalletService: Check wallet balance
+    WalletService-->>CheckoutModal: Balance confirmed
+    CheckoutModal->>OrderService: createOrder(orderData)
+    OrderService->>Backend: POST /api/orders
+    Backend-->>OrderService: {orderId}
+    OrderService->>Backend: POST /api/orders/:id/pay
+    Backend->>Blockchain: Transfer TRX
+    Blockchain-->>Backend: Transaction hash
+    Backend->>Socket: Emit transaction:confirmed
+    Socket-->>User: Real-time notification
+    CheckoutModal->>CheckoutModal: Show success message
+    CheckoutModal->>User: Clear cart & redirect
+```
+
+## Wallet Management
+
+### Wallet Context Integration
+
+The CartContext manages wallet information alongside shopping cart state:
+
+<CodeGroup>
+```jsx Wallet State
+const [walletBalance, setWalletBalance] = useState(null);
+const [walletAddress, setWalletAddress] = useState(null);
+const [walletLoading, setWalletLoading] = useState(false);
+```
+
+```jsx Load Wallet Info
+const loadWalletInfo = async () => {
+  if (!isAuthenticated) return;
+  
+  try {
+    setWalletLoading(true);
+    const wallet = await walletService.getWalletInfo();
+    setWalletBalance(wallet.balance);
+    setWalletAddress(wallet.address);
+  } catch (error) {
+    // Handle error
+  } finally {
+    setWalletLoading(false);
+  }
+};
+```
+</CodeGroup>
+
+### Wallet Service API
+
+The wallet service provides methods for interacting with user wallets:
+
+<CodeGroup>
+```javascript walletService.js
+export const walletService = {
+  getWalletBalance: async () => {
+    const response = await api.get('api/wallet/balance');
+    return response.data;
+  },
+  
+  getWalletAddress: async () => {
+    const response = await api.get('api/wallet/address');
+    return response.data;
+  },
+  
+  getWalletInfo: async () => {
+    const response = await api.get('api/wallet');
+    return response.data;
+  },
+  
+  getWalletTransactions: async (filters = {}) => {
+    const params = new URLSearchParams(filters);
+    const response = await api.get(`api/transactions?${params}`);
+    return response.data;
+  }
+};
+```
+</CodeGroup>
+
+## Payment Processing
+
+### Checkout Modal Implementation
+
+The CheckoutModal component handles the complete payment flow:
+
+<CodeGroup>
+```jsx Payment States
+const [loading, setLoading] = useState(false);
+const [paymentStatus, setPaymentStatus] = useState('waiting');
+const [timeLeft, setTimeLeft] = useState(14 * 60); // 14 minutes
+const [merchantAddress, setMerchantAddress] = useState('');
+const [error, setError] = useState('');
+const [orderCreated, setOrderCreated] = useState(false);
+const [pendingOrderId, setPendingOrderId] = useState(null);
+```
+</CodeGroup>
+
+### Balance Verification
+
+Before processing payment, the system verifies sufficient wallet balance:
+
+<CodeGroup>
+```jsx Balance Check
+const hasEnoughBalance = walletBalance && walletBalance >= amount;
+
+<button
+  onClick={handleConfirmPayment}
+  disabled={loading || !hasEnoughBalance || amount === 0}
+  className={hasEnoughBalance ? 'bg-emerald-500' : 'bg-gray-300'}
+>
+  {loading ? 'Processing...' : 'Confirm Payment'}
+</button>
+
+{!hasEnoughBalance && (
+  <p className="text-xs text-red-600 mt-2">
+    Insufficient balance. Please add funds to your wallet.
+  </p>
+)}
+```
+</CodeGroup>
+
+### Order Creation & Payment
+
+The payment process involves two steps: creating the order and executing the payment:
+
+<CodeGroup>
+```jsx handleConfirmPayment
+const handleConfirmPayment = async () => {
+  if (amount === 0) {
+    setError('Invalid amount. Cannot process payment.');
+    showToast('Cannot process payment with zero amount', 'error');
+    return;
+  }
+  
+  try {
+    setLoading(true);
+    setError('');
+    
+    // Step 1: Create order
+    const orderData = {
+      products: cartItems.map(item => ({
+        productId: item._id,
+        name: item.name,
+        price: item.price,
+        quantity: item.quantity,
+        color: item.color
+      })),
+      total: amount,
+      paymentMethod: 'TRC-20',
+      walletAddress: walletAddress,
+      merchantAddress: merchantAddress
+    };
+    
+    const createResponse = await orderService.createOrder(orderData);
+    
+    if (createResponse.success) {
+      const orderId = createResponse.order._id;
+      
+      // Step 2: Execute payment
+      const payResponse = await orderService.payOrder(orderId);
+      
+      if (payResponse.success) {
+        setPaymentStatus('completed');
+        setOrderCreated(true);
+        clearCart();
+        await refreshWallet();
+        showToast('Payment processed successfully!', 'success');
+        
+        setTimeout(() => {
+          onSuccess();
+          onClose();
+        }, 2000);
+      }
+    }
+  } catch (err) {
+    handlePaymentError(err);
+  } finally {
+    setLoading(false);
+  }
+};
+```
+</CodeGroup>
+
+### Error Handling
+
+The system handles various payment errors, including pending order conflicts:
+
+<CodeGroup>
+```jsx Error Handler
+if (err.response?.status === 409 && err.response?.data?.code === 'PENDING_ORDER_EXISTS') {
+  const pendingId = err.response.data.pendingOrderId;
+  setPendingOrderId(pendingId);
+  setError('You have a pending order. Please complete or cancel it before creating a new one.');
+  showToast('Pending order exists. Complete it first.', 'warning');
+} else {
+  const errorMsg = err.response?.data?.message || 'Failed to create order. Please try again.';
+  setError(errorMsg);
+  showToast(errorMsg, 'error');
+}
+```
+</CodeGroup>
+
+## Payment UI Components
+
+### QR Code Generation
+
+Display merchant wallet address as QR code for mobile wallet scanning:
+
+<CodeGroup>
+```jsx QR Code Display
+<div className="bg-white rounded-lg p-4 mb-4 flex items-center justify-center">
+  {merchantAddress ? (
+    <img 
+      src={`https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(merchantAddress)}`}
+      alt="QR Code"
+      className="w-32 h-32"
+    />
+  ) : (
+    <div className="w-32 h-32 bg-gray-200 rounded-lg flex items-center justify-center">
+      <span className="text-xs text-gray-400">Loading...</span>
+    </div>
+  )}
+</div>
+```
+</CodeGroup>
+
+### Payment Timer
+
+Countdown timer for payment expiration (14 minutes):
+
+<CodeGroup>
+```jsx Timer Logic
+const [timeLeft, setTimeLeft] = useState(14 * 60);
+
+useEffect(() => {
+  if (isOpen) {
+    setTimeLeft(14 * 60);
+    const timer = setInterval(() => {
+      setTimeLeft(prev => prev > 0 ? prev - 1 : 0);
+    }, 1000);
+    return () => clearInterval(timer);
+  }
+}, [isOpen]);
+
+const formatTime = (seconds) => {
+  const mins = Math.floor(seconds / 60);
+  const secs = seconds % 60;
+  return `${mins}:${secs.toString().padStart(2, '0')}`;
+};
+```
+
+```jsx Timer Display
+<div className="flex items-center gap-2 text-blue-500 text-sm font-semibold">
+  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} 
+          d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+  </svg>
+  {formatTime(timeLeft)}
+</div>
+```
+</CodeGroup>
+
+### Copy to Clipboard
+
+Allow users to copy wallet address and payment amount:
+
+<CodeGroup>
+```jsx Copy Functionality
+const copyToClipboard = (text) => {
+  navigator.clipboard.writeText(text);
+};
+
+<div className="flex items-center gap-2">
+  <input
+    type="text"
+    value={merchantAddress}
+    readOnly
+    className="flex-1 px-3 py-2 bg-white border border-gray-200 rounded-lg text-sm font-mono"
+  />
+  <button
+    onClick={() => copyToClipboard(merchantAddress)}
+    className="px-3 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg"
+  >
+    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} 
+            d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+    </svg>
+  </button>
+</div>
+```
+</CodeGroup>
+
+## Real-time Confirmation
+
+Payment confirmations are received via Socket.io events:
+
+<CodeGroup>
+```jsx Socket Integration
+import { useSocket } from '../context/SocketContext';
+
+const { onTransactionConfirmed } = useSocket();
+
+useEffect(() => {
+  const unsubscribe = onTransactionConfirmed((data) => {
+    setPaymentStatus('completed');
+    showToast(data.message || 'Payment confirmed!', 'success');
+    refreshWallet();
+  });
+  
+  return () => unsubscribe();
+}, []);
+```
+</CodeGroup>
+
+<Note>
+See [Real-time Events](/concepts/real-time-events) for complete Socket.io integration details.
+</Note>
+
+## Security Warnings
+
+The checkout modal displays critical security warnings:
+
+<CodeGroup>
+```jsx Network Warning
+<div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-6">
+  <div className="flex gap-3">
+    <svg className="w-5 h-5 text-yellow-600" fill="currentColor" viewBox="0 0 20 20">
+      <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+    </svg>
+    <div>
+      <h4 className="font-bold text-gray-900 text-sm mb-1">
+        TRC-20 (TRON) NETWORK ONLY
+      </h4>
+      <p className="text-xs text-gray-600">
+        Sending funds via any other network (like ERC-20, BEP-20) will result in 
+        <span className="font-semibold">permanent loss</span> of your assets.
+      </p>
+    </div>
+  </div>
+</div>
+```
+
+```jsx Confirmation Time Warning
+<div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
+  <div className="flex gap-3">
+    <svg className="w-5 h-5 text-blue-600" fill="currentColor" viewBox="0 0 20 20">
+      <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
+    </svg>
+    <div>
+      <h4 className="font-bold text-gray-900 text-sm mb-1">
+        Transaction Confirmation Time
+      </h4>
+      <p className="text-xs text-gray-600">
+        After payment, the blockchain confirmation may take up to 
+        <span className="font-semibold">5 minutes</span>. Please be patient while we verify your transaction.
+      </p>
+    </div>
+  </div>
+</div>
+```
+</CodeGroup>
+
+## Best Practices
+
+<AccordionGroup>
+  <Accordion title="Always Verify Balance">
+    Check wallet balance before allowing payment to prevent failed transactions:
+    ```jsx
+    const hasEnoughBalance = walletBalance && walletBalance >= amount;
+    ```
+  </Accordion>
+  
+  <Accordion title="Refresh Wallet After Payment">
+    Update wallet balance immediately after successful payment:
+    ```jsx
+    await refreshWallet();
+    ```
+  </Accordion>
+  
+  <Accordion title="Clear Cart on Success">
+    Only clear cart after payment confirmation:
+    ```jsx
+    if (payResponse.success) {
+      clearCart();
+    }
+    ```
+  </Accordion>
+  
+  <Accordion title="Handle Pending Orders">
+    Prevent duplicate orders by checking for pending transactions:
+    ```jsx
+    if (err.response?.data?.code === 'PENDING_ORDER_EXISTS') {
+      // Show pending order options
+    }
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Cart Integration
+
+The payment system seamlessly integrates with the shopping cart:
+
+<CodeGroup>
+```jsx Cart to Order Conversion
+const orderData = {
+  products: cartItems.map(item => ({
+    productId: item._id,
+    name: item.name,
+    price: item.price,
+    quantity: item.quantity,
+    color: item.color
+  })),
+  total: amount,
+  paymentMethod: 'TRC-20',
+  walletAddress: walletAddress,
+  merchantAddress: merchantAddress
+};
+```
+
+```jsx Cart Totals
+const cartItemCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
+const cartTotal = cartItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+```
+</CodeGroup>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Real-time Events" icon="bolt" href="/concepts/real-time-events">
+    Learn how payment confirmations are delivered
+  </Card>
+  
+  <Card title="Wallet API" icon="wallet" href="/api/wallet-service">
+    Explore wallet management endpoints
+  </Card>
+  
+  <Card title="Order API" icon="receipt" href="/api/order-service">
+    View order creation and payment APIs
+  </Card>
+  
+  <Card title="Cart Context" icon="shopping-cart" href="/api/cart-context">
+    Understand cart state management
+  </Card>
+</CardGroup>

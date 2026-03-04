@@ -1,0 +1,123 @@
+---
+title: 'Component Library'
+description: 'Reusable React components for the CryptoShop frontend application'
+icon: 'puzzle-piece'
+---
+
+## Overview
+
+CryptoShop's component library provides a set of well-designed, reusable React components that power the entire application interface. These components are built with modern React patterns, using hooks and context for state management.
+
+## Core Components
+
+<CardGroup cols={2}>
+  <Card title="AppHeader" icon="bars" href="/components/app-header">
+    Top navigation bar with search, cart, and wallet information
+  </Card>
+  
+  <Card title="Sidebar" icon="sidebar" href="/components/sidebar">
+    Main navigation sidebar with dynamic menu items
+  </Card>
+  
+  <Card title="Protected Routes" icon="shield-check" href="/components/protected-routes">
+    Authentication wrappers for route protection
+  </Card>
+  
+  <Card title="CartModal" icon="shopping-cart" href="/components/cart-modal">
+    Shopping cart overlay with quantity controls
+  </Card>
+  
+  <Card title="CheckoutModal" icon="credit-card" href="/components/checkout-modal">
+    TRX payment gateway with QR code support
+  </Card>
+  
+  <Card title="Toast" icon="bell" href="/components/toast">
+    Notification system for user feedback
+  </Card>
+</CardGroup>
+
+## Design System
+
+### Brand Colors
+
+All components follow the CryptoShop brand color palette:
+
+- **Primary**: `#13ec5b` (Emerald green)
+- **Dark**: `#102216` (Deep forest)
+- **Light**: `#f6f8f6` (Off-white)
+
+### Component Architecture
+
+The components are built with:
+
+- **React Hooks**: `useState`, `useEffect`, `useContext`
+- **Context API**: For global state (Auth, Cart, Toast)
+- **React Router**: For navigation and routing
+- **Tailwind CSS**: For styling and responsive design
+
+## Common Patterns
+
+### Context Consumption
+
+Most components consume context for shared state:
+
+```jsx
+import { useAuth } from '../context/AuthContext';
+import { useCart } from '../context/CartContext';
+import { useToast } from '../context/ToastContext';
+
+const MyComponent = () => {
+  const { user, isAuthenticated } = useAuth();
+  const { cartItems, addToCart } = useCart();
+  const { showToast } = useToast();
+  // ...
+};
+```
+
+### Modal Pattern
+
+Modal components follow a consistent pattern:
+
+```jsx
+const Modal = ({ isOpen, onClose, ...props }) => {
+  if (!isOpen) return null;
+  
+  return (
+    <div className="fixed inset-0 bg-black/50 z-50" onClick={onClose}>
+      <div onClick={(e) => e.stopPropagation()}>
+        {/* Modal content */}
+      </div>
+    </div>
+  );
+};
+```
+
+## Responsive Design
+
+All components are mobile-responsive using Tailwind's breakpoint system:
+
+- **sm**: 640px
+- **md**: 768px
+- **lg**: 1024px
+- **xl**: 1280px
+
+## Accessibility
+
+Components include:
+
+- Semantic HTML elements
+- ARIA labels where appropriate
+- Keyboard navigation support
+- Focus management in modals
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="State Management" icon="database" href="/development/state-management">
+    Learn about Context API usage
+  </Card>
+  
+  <Card title="Styling Guide" icon="palette" href="/development/project-structure">
+    Tailwind CSS conventions and patterns
+  </Card>
+</CardGroup>

@@ -1,0 +1,220 @@
+---
+title: 'Project Structure'
+description: 'Understand the folder organization and file structure of CryptoShop Frontend'
+icon: 'folder-tree'
+---
+
+<Info>
+  CryptoShop follows a modular architecture with clear separation of concerns, making the codebase maintainable and scalable.
+</Info>
+
+## Overview
+
+The project is organized into functional modules that separate business logic, UI components, API services, and global state management.
+
+```text
+src/
+	api/            # HTTP services (auth, admin, wallet, orders, etc.)
+	components/     # Reusable UI components (header, modals, protected routes)
+	context/        # Global state management (AuthContext, CartContext, SocketContext)
+	layouts/        # Layout wrappers for client and admin interfaces
+	pages/          # Business views (Shop, Orders, AdminDashboard, etc.)
+```
+
+## Directory Breakdown
+
+<AccordionGroup>
+  <Accordion title="api/ - HTTP Services" icon="plug">
+    Contains isolated API service modules that handle all HTTP communication with the backend.
+
+    **Key files:**
+    - `axios.js` - Configured Axios instance with interceptors
+    - `auth.js` - Authentication endpoints (login, register, logout)
+    - `walletService.js` - Wallet balance and transaction endpoints
+    - `orderService.js` - Order creation and retrieval
+    - `adminService.js` - Admin-specific endpoints (stats, sales, customers)
+
+    <Tip>
+      All API calls use a centralized Axios instance with automatic token refresh and error handling.
+    </Tip>
+  </Accordion>
+
+  <Accordion title="components/ - Reusable UI" icon="puzzle-piece">
+    Reusable React components that compose the user interface.
+
+    **Key components:**
+    - `ProtectedRoute.jsx` - Route wrapper for authenticated users
+    - `AdminProtectedRoute.jsx` - Route wrapper for admin-only pages
+    - `Header.jsx` - Navigation bar with wallet info and cart
+    - `CheckoutModal.jsx` - Crypto payment flow
+    - `Toast.jsx` - Notification system
+
+    <CodeGroup>
+    ```jsx src/components/ProtectedRoute.jsx
+    import { Navigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+
+const ProtectedRoute = ({ children }) => {
+    const { isAuthenticated, loading } = useAuth();
+
+    if (loading) {
+        return <div style={{
+            height: '100vh',
+            display: 'flex',
+            justifyContent: 'center',
+            alignItems: 'center',
+            color: '#fff'
+        }}>Loading...</div>;
+    }
+
+    if (!isAuthenticated) {
+        return <Navigate to="/login" replace />;
+    }
+
+    return children;
+};
+
+export default ProtectedRoute;
+    ```
+    </CodeGroup>
+  </Accordion>
+
+  <Accordion title="context/ - Global State" icon="database">
+    React Context providers that manage application-wide state.
+
+    **Context providers:**
+    - `AuthContext.jsx` - User authentication and session management
+    - `CartContext.jsx` - Shopping cart and wallet balance
+    - `SocketContext.jsx` - Real-time WebSocket connections
+    - `ToastContext.jsx` - Global notification system
+
+    <Note>
+      All contexts follow the provider pattern and expose custom hooks for consumption (e.g., `useAuth()`, `useCart()`).
+    </Note>
+  </Accordion>
+
+  <Accordion title="layouts/ - Page Wrappers" icon="layout">
+    Layout components that provide consistent structure for different sections.
+
+    **Layouts:**
+    - `DashboardLayout.jsx` - Client-facing layout with header and navigation
+    - `AdminLayout.jsx` - Admin panel layout with sidebar and metrics
+
+    Both layouts use `<Outlet />` from React Router to render nested routes.
+  </Accordion>
+
+  <Accordion title="pages/ - Feature Views" icon="window">
+    Page-level components that represent complete user flows.
+
+    **Client pages:**
+    - `Login.jsx` / `Register.jsx` - Authentication
+    - `Shop.jsx` - Product catalog with cart functionality
+    - `Orders.jsx` - Order history and payment status
+    - `AccountSettings.jsx` - User profile management
+
+    **Admin pages:**
+    - `AdminDashboard.jsx` - Business KPIs and metrics
+    - `AdminSales.jsx` - Order management and refunds
+    - `AdminCustomers.jsx` - User administration
+    - `AdminProducts.jsx` - Product CRUD operations
+  </Accordion>
+</AccordionGroup>
+
+## Application Entry Point
+
+<CodeGroup>
+```jsx src/App.jsx
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { AuthProvider } from './context/AuthContext';
+import { CartProvider } from './context/CartContext';
+import { SocketProvider } from './context/SocketContext';
+import ProtectedRoute from './components/ProtectedRoute';
+import AdminProtectedRoute from './components/AdminProtectedRoute';
+
+function App() {
+  return (
+    <Router>
+      <AuthProvider>
+        <SocketProvider>
+          <CartProvider>
+            <Routes>
+              {/* Public routes */}
+              <Route path="/login" element={<Login />} />
+              <Route path="/register" element={<Register />} />
+
+              {/* Protected client routes */}
+              <Route path="/dashboard" element={
+                  <ProtectedRoute>
+                    <DashboardLayout />
+                  </ProtectedRoute>
+                }
+              >
+                <Route path="shop" element={<Shop />} />
+                <Route path="orders" element={<Orders />} />
+                <Route path="account" element={<AccountSettings />} />
+              </Route>
+
+              {/* Protected admin routes */}
+              <Route path="/admin" element={
+                <AdminProtectedRoute>
+                  <AdminLayout />
+                </AdminProtectedRoute>
+              }>
+                <Route index element={<AdminDashboard />} />
+                <Route path="sales" element={<AdminSales />} />
+                <Route path="customers" element={<AdminCustomers />} />
+                <Route path="products" element={<AdminProducts />} />
+              </Route>
+            </Routes>
+          </CartProvider>
+        </SocketProvider>
+      </AuthProvider>
+    </Router>
+  );
+}
+```
+</CodeGroup>
+
+## Design Principles
+
+<CardGroup cols={2}>
+  <Card title="Separation of Concerns" icon="layer-group">
+    Each directory has a single responsibility: API calls, UI components, state management, or business logic.
+  </Card>
+  
+  <Card title="Modular Architecture" icon="cubes">
+    Features are self-contained and can be developed, tested, and maintained independently.
+  </Card>
+  
+  <Card title="Reusability First" icon="recycle">
+    Components and services are designed to be reused across different parts of the application.
+  </Card>
+  
+  <Card title="Type Safety Ready" icon="shield-check">
+    Structure supports easy migration to TypeScript with minimal refactoring.
+  </Card>
+</CardGroup>
+
+## Best Practices
+
+<Steps>
+  <Step title="Keep components focused">
+    Each component should have a single responsibility. Break down complex components into smaller, reusable pieces.
+  </Step>
+  
+  <Step title="Use custom hooks">
+    Extract reusable logic into custom hooks (e.g., `useAuth()`, `useCart()`) to keep components clean.
+  </Step>
+  
+  <Step title="Centralize API calls">
+    All HTTP requests should go through service modules in the `api/` directory, never directly from components.
+  </Step>
+  
+  <Step title="Co-locate related files">
+    Keep related files close together. For example, component-specific styles or utilities should live near the component.
+  </Step>
+</Steps>
+
+<Check>
+  Following this structure ensures consistency, maintainability, and makes onboarding new developers faster.
+</Check>

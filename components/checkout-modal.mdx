@@ -1,0 +1,650 @@
+---
+title: 'CheckoutModal'
+description: 'TRC-20 payment gateway with QR code generation and wallet integration'
+icon: 'credit-card'
+---
+
+## Overview
+
+The `CheckoutModal` component handles the entire checkout flow for TRC-20 (TRON) cryptocurrency payments. It displays payment details, generates QR codes, validates wallet balance, and processes transactions.
+
+<Frame>
+</Frame>
+
+## Source Location
+
+```
+src/components/CheckoutModal.jsx
+```
+
+## Props
+
+<ParamField path="isOpen" type="boolean" required>
+  Controls modal visibility. Returns `null` when `false`.
+</ParamField>
+
+<ParamField path="onClose" type="function" required>
+  Callback function called when modal should close.
+</ParamField>
+
+<ParamField path="amount" type="number" required>
+  Total payment amount in TRX. Must be greater than 0 for checkout to proceed.
+</ParamField>
+
+<ParamField path="onSuccess" type="function" required>
+  Callback function triggered after successful payment processing.
+</ParamField>
+
+## Usage
+
+```jsx
+import { useState } from 'react';
+import CheckoutModal from './components/CheckoutModal';
+import { useCart } from './context/CartContext';
+
+function Checkout() {
+  const [isOpen, setIsOpen] = useState(false);
+  const { cartItems } = useCart();
+
+  const total = cartItems.reduce((sum, item) => 
+    sum + (item.price * item.quantity), 0
+  );
+
+  const handleSuccess = () => {
+    console.log('Payment successful!');
+    // Navigate to orders page or show success message
+  };
+
+  return (
+    <>
+      <button onClick={() => setIsOpen(true)}>
+        Pay {total.toFixed(2)} TRX
+      </button>
+      
+      <CheckoutModal
+        isOpen={isOpen}
+        onClose={() => setIsOpen(false)}
+        amount={total}
+        onSuccess={handleSuccess}
+      />
+    </>
+  );
+}
+```
+
+## Component State
+
+The component manages multiple state variables:
+
+```jsx
+const [loading, setLoading] = useState(false);
+const [paymentStatus, setPaymentStatus] = useState('waiting');
+const [timeLeft, setTimeLeft] = useState(14 * 60); // 14 minutes
+const [merchantAddress, setMerchantAddress] = useState('');
+const [error, setError] = useState('');
+const [orderCreated, setOrderCreated] = useState(false);
+const [pendingOrderId, setPendingOrderId] = useState(null);
+```
+
+### State Descriptions
+
+<ParamField path="loading" type="boolean">
+  Indicates payment processing is in progress
+</ParamField>
+
+<ParamField path="paymentStatus" type="string">
+  Current payment state: `'waiting'` or `'completed'`
+</ParamField>
+
+<ParamField path="timeLeft" type="number">
+  Seconds remaining for payment (14-minute countdown)
+</ParamField>
+
+<ParamField path="merchantAddress" type="string">
+  TRON wallet address for receiving payment
+</ParamField>
+
+<ParamField path="error" type="string">
+  Error message to display (empty when no error)
+</ParamField>
+
+<ParamField path="orderCreated" type="boolean">
+  Whether order has been successfully created
+</ParamField>
+
+<ParamField path="pendingOrderId" type="string | null">
+  ID of pending order if one exists
+</ParamField>
+
+## Features
+
+### Payment Timer
+
+Countdown starts at 14 minutes when modal opens:
+
+```jsx
+useEffect(() => {
+  if (isOpen) {
+    setTimeLeft(14 * 60);
+    const timer = setInterval(() => {
+      setTimeLeft(prev => prev > 0 ? prev - 1 : 0);
+    }, 1000);
+    return () => clearInterval(timer);
+  }
+}, [isOpen]);
+
+const formatTime = (seconds) => {
+  const mins = Math.floor(seconds / 60);
+  const secs = seconds % 60;
+  return `${mins}:${secs.toString().padStart(2, '0')}`;
+};
+```
+
+### QR Code Generation
+
+Automatically generates QR code for merchant address:
+
+```jsx
+<img 
+  src={`https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(merchantAddress)}`}
+  alt="QR Code"
+  className="w-32 h-32"
+/>
+```
+
+### Clipboard Copy
+
+Copy buttons for address and amount:
+
+```jsx
+const copyToClipboard = (text) => {
+  navigator.clipboard.writeText(text);
+};
+
+<button onClick={() => copyToClipboard(merchantAddress)}>
+  {/* Copy icon */}
+</button>
+```
+
+### Wallet Balance Check
+
+Displays current balance and validates sufficiency:
+
+```jsx
+const hasEnoughBalance = walletBalance && walletBalance >= amount;
+
+{walletBalance !== null && (
+  <div className={`p-4 rounded-lg border ${
+    hasEnoughBalance 
+      ? 'bg-emerald-50 border-emerald-200' 
+      : 'bg-red-50 border-red-200'
+  }`}>
+    <div className="flex items-center justify-between">
+      <span>Your Wallet Balance:</span>
+      <span className={hasEnoughBalance ? 'text-emerald-600' : 'text-red-600'}>
+        {walletBalance} TRX
+      </span>
+    </div>
+    {!hasEnoughBalance && (
+      <p className="text-xs text-red-600 mt-2">
+        Insufficient balance. Please add funds to your wallet.
+      </p>
+    )}
+  </div>
+)}
+```
+
+## Payment Flow
+
+### Confirm Payment Function
+
+```jsx
+const handleConfirmPayment = async () => {
+  if (amount === 0) {
+    setError('Invalid amount. Cannot process payment.');
+    showToast('Cannot process payment with zero amount', 'error');
+    return;
+  }
+
+  try {
+    setLoading(true);
+    setError('');
+
+    // 1. Create order
+    const orderData = {
+      products: cartItems.map(item => ({
+        productId: item._id,
+        name: item.name,
+        price: item.price,
+        quantity: item.quantity,
+        color: item.color
+      })),
+      total: amount,
+      paymentMethod: 'TRC-20',
+      walletAddress: walletAddress,
+      merchantAddress: merchantAddress
+    };
+
+    const createResponse = await orderService.createOrder(orderData);
+
+    if (createResponse.success) {
+      const orderId = createResponse.order._id;
+      
+      // 2. Process payment
+      const payResponse = await orderService.payOrder(orderId);
+      
+      if (payResponse.success) {
+        setPaymentStatus('completed');
+        setOrderCreated(true);
+        clearCart();
+        await refreshWallet();
+        showToast('Payment processed successfully!', 'success');
+        
+        setTimeout(() => {
+          onSuccess();
+          onClose();
+        }, 2000);
+      }
+    }
+  } catch (err) {
+    // Handle errors...
+  } finally {
+    setLoading(false);
+  }
+};
+```
+
+### Payment States
+
+<Tabs>
+  <Tab title="Waiting">
+    Initial state showing payment details and confirm button:
+    ```jsx
+    {paymentStatus === 'waiting' && (
+      <>
+        <div className="flex gap-3 mb-4">
+          <button onClick={() => { clearCart(); onClose(); }}>
+            Clear Cart
+          </button>
+          <button onClick={onClose}>
+            Cancel Purchase
+          </button>
+        </div>
+        
+        <button
+          onClick={handleConfirmPayment}
+          disabled={loading || !hasEnoughBalance || amount === 0}
+        >
+          {loading ? 'Processing...' : 'Confirm Payment'}
+        </button>
+      </>
+    )}
+    ```
+  </Tab>
+  
+  <Tab title="Completed">
+    Success state with checkmark:
+    ```jsx
+    {paymentStatus === 'completed' && (
+      <div className="text-center">
+        <svg className="w-12 h-12 text-emerald-500 mx-auto">
+          {/* Checkmark icon */}
+        </svg>
+        <p className="text-emerald-600 font-semibold">Payment received!</p>
+        <p className="text-gray-500 text-sm mt-2">Your order has been created</p>
+      </div>
+    )}
+    ```
+  </Tab>
+</Tabs>
+
+## Error Handling
+
+### Pending Order Error
+
+Handles conflict when user has an existing pending order:
+
+```jsx
+catch (err) {
+  if (err.response?.status === 409 && err.response?.data?.code === 'PENDING_ORDER_EXISTS') {
+    const pendingId = err.response.data.pendingOrderId;
+    setPendingOrderId(pendingId);
+    setError('You have a pending order. Please complete or cancel it before creating a new one.');
+    showToast('Pending order exists. Complete it first.', 'warning');
+  } else {
+    const errorMsg = err.response?.data?.message || 'Failed to create order.';
+    setError(errorMsg);
+    showToast(errorMsg, 'error');
+  }
+}
+```
+
+### Error Display with Actions
+
+```jsx
+{error && (
+  <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
+    <p className="text-yellow-800 text-sm font-semibold">{error}</p>
+    {pendingOrderId && (
+      <div className="flex gap-2 mt-3">
+        <button onClick={() => window.location.href = '/orders'}>
+          View Pending Order
+        </button>
+        <button onClick={async () => {
+          await orderService.cancelOrder(pendingOrderId);
+          showToast('Pending order cancelled', 'success');
+          setPendingOrderId(null);
+          setError('');
+        }}>
+          Cancel Pending Order
+        </button>
+      </div>
+    )}
+  </div>
+)}
+```
+
+## Context Dependencies
+
+### CartContext
+
+```jsx
+const { 
+  walletAddress,      // Connected wallet address
+  walletBalance,      // Current TRX balance
+  refreshWallet,      // Function to update wallet data
+  cartItems,          // Items to purchase
+  clearCart           // Function to empty cart
+} = useCart();
+```
+
+### ToastContext
+
+```jsx
+const { showToast } = useToast();
+
+// Usage examples
+showToast('Payment processed successfully!', 'success');
+showToast('Failed to create order', 'error');
+showToast('Pending order exists', 'warning');
+```
+
+## Payment Information Display
+
+### Header
+
+```jsx
+<div className="flex items-center justify-between mb-6">
+  <div className="flex items-center gap-3">
+    <div className="w-10 h-10 bg-emerald-100 rounded-full">
+      {/* Dollar icon */}
+    </div>
+    <div>
+      <h3 className="font-bold text-gray-900">TRX Gateway</h3>
+      <p className="text-xs text-gray-500">SECURE CHECKOUT</p>
+    </div>
+  </div>
+  <div className="text-blue-500 text-sm font-semibold">
+    {formatTime(timeLeft)}
+  </div>
+</div>
+```
+
+### Amount Display
+
+```jsx
+<div className="text-center mb-6">
+  <p className="text-xs text-gray-500 uppercase tracking-wider mb-2">
+    Total Amount to Pay
+  </p>
+  <h2 className="text-4xl font-bold text-gray-900 mb-1">
+    {amount.toFixed(2)} <span className="text-emerald-500">TRX</span>
+  </h2>
+  <p className="text-sm text-gray-400">≈ {amount.toFixed(2)} USD</p>
+</div>
+```
+
+## Warning Notices
+
+### Network Warning
+
+```jsx
+<div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-6">
+  <div className="flex gap-3">
+    <svg className="w-5 h-5 text-yellow-600">{/* Warning icon */}</svg>
+    <div>
+      <h4 className="font-bold text-gray-900 text-sm mb-1">
+        TRC-20 (TRON) NETWORK ONLY
+      </h4>
+      <p className="text-xs text-gray-600">
+        Sending funds via any other network (like ERC-20, BEP-20) will result in 
+        <span className="font-semibold">permanent loss</span> of your assets.
+      </p>
+    </div>
+  </div>
+</div>
+```
+
+### Confirmation Time Notice
+
+```jsx
+<div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
+  <div className="flex gap-3">
+    <svg className="w-5 h-5 text-blue-600">{/* Info icon */}</svg>
+    <div>
+      <h4 className="font-bold text-gray-900 text-sm mb-1">
+        Transaction Confirmation Time
+      </h4>
+      <p className="text-xs text-gray-600">
+        After payment, the blockchain confirmation may take up to 
+        <span className="font-semibold">5 minutes</span>. 
+        Please be patient while we verify your transaction.
+      </p>
+    </div>
+  </div>
+</div>
+```
+
+## Payment Details Section
+
+### QR Code and Address
+
+```jsx
+<div className="bg-gray-50 rounded-xl p-6 mb-6">
+  {/* QR Code */}
+  <div className="bg-white rounded-lg p-4 mb-4 flex items-center justify-center">
+    {merchantAddress ? (
+      <img 
+        src={`https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(merchantAddress)}`}
+        alt="QR Code"
+        className="w-32 h-32"
+      />
+    ) : (
+      <div className="w-32 h-32 bg-gray-200 rounded-lg flex items-center justify-center">
+        <span className="text-xs text-gray-400">Loading...</span>
+      </div>
+    )}
+  </div>
+  
+  {/* Address input with copy button */}
+  <div className="mb-4">
+    <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
+      TRX (TRC-20) Wallet Address
+    </label>
+    <div className="flex items-center gap-2">
+      <input
+        type="text"
+        value={merchantAddress}
+        readOnly
+        className="flex-1 px-3 py-2 bg-white border border-gray-200 rounded-lg text-sm font-mono text-gray-700"
+      />
+      <button
+        onClick={() => copyToClipboard(merchantAddress)}
+        className="px-3 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg"
+      >
+        {/* Copy icon */}
+      </button>
+    </div>
+  </div>
+  
+  {/* Amount input with copy button */}
+  <div>
+    <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
+      Exact Amount to Send
+    </label>
+    <div className="flex items-center gap-2">
+      <input
+        type="text"
+        value={amount.toFixed(2)}
+        readOnly
+        className="flex-1 px-3 py-2 bg-white border border-gray-200 rounded-lg text-sm font-mono text-gray-700"
+      />
+      <button
+        onClick={() => copyToClipboard(amount.toFixed(2))}
+        className="px-3 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg"
+      >
+        {/* Copy icon */}
+      </button>
+    </div>
+  </div>
+</div>
+```
+
+## Button States
+
+### Confirm Payment Button
+
+```jsx
+<button
+  onClick={handleConfirmPayment}
+  disabled={loading || !hasEnoughBalance || amount === 0}
+  className={`w-full py-3 rounded-lg font-semibold transition-all ${
+    loading || !hasEnoughBalance || amount === 0
+      ? 'bg-gray-300 text-gray-600 cursor-not-allowed'
+      : 'bg-emerald-500 text-white hover:bg-emerald-600'
+  }`}
+>
+  {loading ? 'Processing...' : 'Confirm Payment'}
+</button>
+```
+
+### Clear Cart Button
+
+```jsx
+<button
+  onClick={() => {
+    clearCart();
+    showToast('Cart cleared', 'success');
+    onClose();
+  }}
+  className="flex-1 py-3 bg-gray-200 hover:bg-gray-300 text-gray-700 font-semibold rounded-lg"
+>
+  Clear Cart
+</button>
+```
+
+### Cancel Purchase Button
+
+```jsx
+<button
+  onClick={() => {
+    showToast('Purchase cancelled', 'info');
+    onClose();
+  }}
+  className="flex-1 py-3 bg-red-100 hover:bg-red-200 text-red-700 font-semibold rounded-lg"
+>
+  Cancel Purchase
+</button>
+```
+
+## Initialization Effects
+
+When modal opens, reset state and start timer:
+
+```jsx
+useEffect(() => {
+  if (isOpen) {
+    setPaymentStatus('waiting');
+    setError('');
+    setOrderCreated(false);
+    setPendingOrderId(null);
+    setTimeLeft(14 * 60);
+    setMerchantAddress('TLR3qG5yjpGKzW9x1B2n4Rr6S7T8U9v');
+    refreshWallet();
+    
+    const timer = setInterval(() => {
+      setTimeLeft(prev => prev > 0 ? prev - 1 : 0);
+    }, 1000);
+    
+    return () => clearInterval(timer);
+  }
+}, [isOpen]);
+```
+
+## Order Data Structure
+
+```jsx
+const orderData = {
+  products: cartItems.map(item => ({
+    productId: item._id,
+    name: item.name,
+    price: item.price,
+    quantity: item.quantity,
+    color: item.color
+  })),
+  total: amount,
+  paymentMethod: 'TRC-20',
+  walletAddress: walletAddress,
+  merchantAddress: merchantAddress
+};
+```
+
+## Success Flow
+
+```mermaid
+graph TD
+    A[User clicks Confirm Payment] --> B[Validate amount > 0]
+    B --> C[Create order]
+    C --> D[Process payment]
+    D --> E[Set status to completed]
+    E --> F[Clear cart]
+    F --> G[Refresh wallet]
+    G --> H[Show success toast]
+    H --> I[Wait 2 seconds]
+    I --> J[Call onSuccess]
+    J --> K[Close modal]
+```
+
+## Security Considerations
+
+<Warning>
+  Always validate payment amounts on the server side. Never trust client-side calculations for financial transactions.
+</Warning>
+
+<Check>Amount validation before processing</Check>
+<Check>Server-side order creation and verification</Check>
+<Check>Balance check before allowing payment</Check>
+<Check>Error handling for duplicate orders</Check>
+
+## Best Practices
+
+<Check>Always show exact amount to 2 decimal places</Check>
+<Check>Provide copy buttons for address and amount</Check>
+<Check>Display clear warnings about network compatibility</Check>
+<Check>Implement countdown timer for payment window</Check>
+<Check>Show real-time wallet balance</Check>
+<Check>Handle pending order conflicts gracefully</Check>
+<Check>Clear cart only after successful payment</Check>
+<Check>Refresh wallet balance after transaction</Check>
+
+## Related Components
+
+<CardGroup cols={2}>
+  <Card title="CartModal" icon="shopping-cart" href="/components/cart-modal">
+    Shopping cart interface
+  </Card>
+  
+  <Card title="Toast" icon="bell" href="/components/toast">
+    Notification system
+  </Card>
+</CardGroup>

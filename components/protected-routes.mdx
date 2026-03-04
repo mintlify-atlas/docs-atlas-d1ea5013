@@ -1,0 +1,461 @@
+---
+title: 'Protected Routes'
+description: 'Authentication and authorization wrappers for route protection'
+icon: 'shield-check'
+---
+
+## Overview
+
+CryptoShop provides two route protection components: `ProtectedRoute` for authenticated users and `AdminProtectedRoute` for admin-only access. These components ensure users can only access routes they're authorized for.
+
+## Components
+
+### ProtectedRoute
+
+Protects routes that require authentication.
+
+**Source**: `src/components/ProtectedRoute.jsx`
+
+### AdminProtectedRoute
+
+Protects routes that require admin role.
+
+**Source**: `src/components/AdminProtectedRoute.jsx`
+
+## ProtectedRoute
+
+### Props
+
+<ParamField path="children" type="ReactNode" required>
+  The components/pages to render if authentication succeeds.
+</ParamField>
+
+### Usage
+
+```jsx
+import { Routes, Route } from 'react-router-dom';
+import ProtectedRoute from './components/ProtectedRoute';
+import Dashboard from './pages/Dashboard';
+
+function App() {
+  return (
+    <Routes>
+      <Route path="/login" element={<Login />} />
+      
+      <Route
+        path="/dashboard"
+        element={
+          <ProtectedRoute>
+            <Dashboard />
+          </ProtectedRoute>
+        }
+      />
+    </Routes>
+  );
+}
+```
+
+### Authentication Flow
+
+```mermaid
+graph TD
+    A[User visits protected route] --> B{Is authenticated?}
+    B -->|Loading| C[Show loading spinner]
+    B -->|Not authenticated| D[Redirect to /login]
+    B -->|Authenticated| E[Render children]
+```
+
+### Implementation
+
+```jsx
+import { Navigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+
+const ProtectedRoute = ({ children }) => {
+  const { isAuthenticated, loading } = useAuth();
+
+  if (loading) {
+    return (
+      <div style={{
+        height: '100vh',
+        display: 'flex',
+        justifyContent: 'center',
+        alignItems: 'center',
+        color: '#fff'
+      }}>Loading...</div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />;
+  }
+
+  return children;
+};
+```
+
+### States
+
+<AccordionGroup>
+  <Accordion title="Loading State">
+    When `loading === true`, displays a centered loading message:
+    ```jsx
+    <div style={{
+      height: '100vh',
+      display: 'flex',
+      justifyContent: 'center',
+      alignItems: 'center',
+      color: '#fff'
+    }}>Loading...</div>
+    ```
+  </Accordion>
+  
+  <Accordion title="Unauthenticated">
+    When `isAuthenticated === false`, redirects to login:
+    ```jsx
+    <Navigate to="/login" replace />
+    ```
+    The `replace` prop prevents the protected route from being added to browser history.
+  </Accordion>
+  
+  <Accordion title="Authenticated">
+    When `isAuthenticated === true`, renders the children:
+    ```jsx
+    return children;
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## AdminProtectedRoute
+
+### Props
+
+<ParamField path="children" type="ReactNode" required>
+  The admin components/pages to render if authorization succeeds.
+</ParamField>
+
+### Usage
+
+```jsx
+import { Routes, Route } from 'react-router-dom';
+import AdminProtectedRoute from './components/AdminProtectedRoute';
+import AdminDashboard from './pages/admin/Dashboard';
+
+function App() {
+  return (
+    <Routes>
+      <Route
+        path="/admin"
+        element={
+          <AdminProtectedRoute>
+            <AdminDashboard />
+          </AdminProtectedRoute>
+        }
+      />
+    </Routes>
+  );
+}
+```
+
+### Authorization Flow
+
+```mermaid
+graph TD
+    A[User visits admin route] --> B{Is loading?}
+    B -->|Yes| C[Show spinner]
+    B -->|No| D{Is authenticated?}
+    D -->|No| E[Redirect to /dashboard]
+    D -->|Yes| F{Is admin?}
+    F -->|No| E
+    F -->|Yes| G[Render children]
+```
+
+### Implementation
+
+```jsx
+import { Navigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+
+const AdminProtectedRoute = ({ children }) => {
+  const { user, isAuthenticated, loading } = useAuth();
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-emerald-500"></div>
+      </div>
+    );
+  }
+
+  if (!isAuthenticated || user?.role !== 'admin') {
+    return <Navigate to="/dashboard" replace />;
+  }
+
+  return children;
+};
+```
+
+### States
+
+<AccordionGroup>
+  <Accordion title="Loading State">
+    Displays an animated emerald spinner:
+    ```jsx
+    <div className="flex items-center justify-center min-h-screen">
+      <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-emerald-500"></div>
+    </div>
+    ```
+  </Accordion>
+  
+  <Accordion title="Unauthorized">
+    When user is not authenticated OR not an admin, redirects to user dashboard:
+    ```jsx
+    if (!isAuthenticated || user?.role !== 'admin') {
+      return <Navigate to="/dashboard" replace />;
+    }
+    ```
+  </Accordion>
+  
+  <Accordion title="Authorized">
+    When user is authenticated AND is an admin, renders children:
+    ```jsx
+    return children;
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Context Dependencies
+
+Both components depend on `AuthContext`:
+
+### ProtectedRoute
+
+```jsx
+const { 
+  isAuthenticated,  // boolean: Is user logged in?
+  loading          // boolean: Is auth state being checked?
+} = useAuth();
+```
+
+### AdminProtectedRoute
+
+```jsx
+const { 
+  user,            // object: User data with role property
+  isAuthenticated, // boolean: Is user logged in?
+  loading          // boolean: Is auth state being checked?
+} = useAuth();
+```
+
+## Route Configuration Examples
+
+<CodeGroup>
+```jsx User Routes
+<Routes>
+  {/* Public routes */}
+  <Route path="/" element={<Landing />} />
+  <Route path="/login" element={<Login />} />
+  <Route path="/register" element={<Register />} />
+  
+  {/* Protected user routes */}
+  <Route
+    path="/dashboard"
+    element={
+      <ProtectedRoute>
+        <Dashboard />
+      </ProtectedRoute>
+    }
+  />
+  <Route
+    path="/products"
+    element={
+      <ProtectedRoute>
+        <Products />
+      </ProtectedRoute>
+    }
+  />
+  <Route
+    path="/orders"
+    element={
+      <ProtectedRoute>
+        <Orders />
+      </ProtectedRoute>
+    }
+  />
+</Routes>
+```
+
+```jsx Admin Routes
+<Routes>
+  {/* Admin-only routes */}
+  <Route
+    path="/admin"
+    element={
+      <AdminProtectedRoute>
+        <AdminDashboard />
+      </AdminProtectedRoute>
+    }
+  />
+  <Route
+    path="/admin/products"
+    element={
+      <AdminProtectedRoute>
+        <ManageProducts />
+      </AdminProtectedRoute>
+    }
+  />
+  <Route
+    path="/admin/users"
+    element={
+      <AdminProtectedRoute>
+        <ManageUsers />
+      </AdminProtectedRoute>
+    }
+  />
+</Routes>
+```
+
+```jsx Nested Layout
+<Routes>
+  <Route
+    path="/dashboard/*"
+    element={
+      <ProtectedRoute>
+        <DashboardLayout />
+      </ProtectedRoute>
+    }
+  >
+    <Route index element={<DashboardHome />} />
+    <Route path="products" element={<ProductList />} />
+    <Route path="orders" element={<OrderList />} />
+  </Route>
+</Routes>
+```
+</CodeGroup>
+
+## Security Considerations
+
+<Warning>
+  These components provide **client-side** protection only. Always implement server-side authorization checks on your API endpoints.
+</Warning>
+
+### Best Practices
+
+<Check>Always use `replace` prop on `Navigate` to prevent back button bypass</Check>
+<Check>Implement token validation in AuthContext</Check>
+<Check>Add server-side route protection on all API endpoints</Check>
+<Check>Use HTTP-only cookies for tokens when possible</Check>
+<Check>Implement token refresh logic for long sessions</Check>
+
+### Common Pitfalls
+
+<Warning>Don't rely solely on client-side protection</Warning>
+<Warning>Don't store sensitive data in localStorage without encryption</Warning>
+<Warning>Always validate tokens on the server for each request</Warning>
+
+## Redirect Behavior
+
+| Component | Condition | Redirect To |
+|-----------|-----------|-------------|
+| ProtectedRoute | Not authenticated | `/login` |
+| AdminProtectedRoute | Not authenticated | `/dashboard` |
+| AdminProtectedRoute | Not admin | `/dashboard` |
+
+## Loading States
+
+### ProtectedRoute Loading
+
+Basic inline styles (for immediate display):
+
+```jsx
+<div style={{
+  height: '100vh',
+  display: 'flex',
+  justifyContent: 'center',
+  alignItems: 'center',
+  color: '#fff'
+}}>Loading...</div>
+```
+
+### AdminProtectedRoute Loading
+
+Tailwind classes with animated spinner:
+
+```jsx
+<div className="flex items-center justify-center min-h-screen">
+  <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-emerald-500"></div>
+</div>
+```
+
+## Role-Based Access Pattern
+
+For multiple role types, extend the pattern:
+
+```jsx
+const RoleProtectedRoute = ({ children, allowedRoles }) => {
+  const { user, isAuthenticated, loading } = useAuth();
+
+  if (loading) {
+    return <LoadingSpinner />;
+  }
+
+  if (!isAuthenticated || !allowedRoles.includes(user?.role)) {
+    return <Navigate to="/dashboard" replace />;
+  }
+
+  return children;
+};
+
+// Usage
+<Route
+  path="/moderator"
+  element={
+    <RoleProtectedRoute allowedRoles={['admin', 'moderator']}>
+      <ModeratorPanel />
+    </RoleProtectedRoute>
+  }
+/>
+```
+
+## Testing
+
+### Mock AuthContext
+
+```jsx
+import { render } from '@testing-library/react';
+import { BrowserRouter } from 'react-router-dom';
+import { AuthContext } from '../context/AuthContext';
+import ProtectedRoute from '../components/ProtectedRoute';
+
+const mockAuthContext = {
+  isAuthenticated: true,
+  loading: false,
+  user: { username: 'testuser', role: 'user' }
+};
+
+test('renders children when authenticated', () => {
+  render(
+    <AuthContext.Provider value={mockAuthContext}>
+      <BrowserRouter>
+        <ProtectedRoute>
+          <div>Protected Content</div>
+        </ProtectedRoute>
+      </BrowserRouter>
+    </AuthContext.Provider>
+  );
+  
+  expect(screen.getByText('Protected Content')).toBeInTheDocument();
+});
+```
+
+## Related Documentation
+
+<CardGroup cols={2}>
+  <Card title="AuthContext" icon="key" href="/api/auth-context">
+    Authentication state management
+  </Card>
+  
+  <Card title="Routing Guide" icon="route" href="/development/routing">
+    Application routing patterns
+  </Card>
+</CardGroup>

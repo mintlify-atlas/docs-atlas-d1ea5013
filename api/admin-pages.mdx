@@ -1,0 +1,365 @@
+---
+title: 'Admin Pages API'
+description: 'Administrative dashboard and management pages'
+icon: 'chart-line'
+---
+
+## Overview
+
+Admin pages provide comprehensive tools for managing the e-commerce platform, tracking sales, and monitoring performance.
+
+## Admin Dashboard
+
+Main analytics dashboard with revenue tracking and key metrics.
+
+### Component
+
+```jsx
+import AdminDashboard from '../pages/AdminDashboard';
+
+function App() {
+  return <AdminDashboard />;
+}
+```
+
+### Features
+
+<ParamField path="Key Metrics" type="feature">
+  Total revenue (TRX), total orders, active users, network fees
+</ParamField>
+
+<ParamField path="Revenue Chart" type="feature">
+  Visual revenue tracking with week/month toggle
+</ParamField>
+
+<ParamField path="Top Products" type="feature">
+  Best-selling products by volume and revenue
+</ParamField>
+
+<ParamField path="Recent Transactions" type="feature">
+  Latest sales with transaction details and TronScan links
+</ParamField>
+
+### Key Functions
+
+#### loadStats()
+
+Fetches comprehensive dashboard statistics from admin API.
+
+```jsx
+const loadStats = async () => {
+  try {
+    setLoading(true);
+    const response = await adminService.getStats();
+    setStats(response.stats || null);
+    setChartData(response.chartData || []);
+    setRecentSales(response.recentSales || []);
+    setTopProducts(response.topProducts || []);
+  } catch (error) {
+    showToast('Failed to load stats', 'error');
+  } finally {
+    setLoading(false);
+  }
+};
+```
+
+### State Management
+
+<ResponseField name="stats" type="object">
+  Dashboard statistics
+  <Expandable title="structure">
+    <ResponseField name="totals" type="object">
+      Total revenue, orders, active users, network fees
+    </ResponseField>
+    <ResponseField name="trends" type="object">
+      Percentage changes for each metric
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="chartData" type="array">
+  Revenue data points for the chart (date, revenue)
+</ResponseField>
+
+<ResponseField name="recentSales" type="array">
+  Most recent transactions
+</ResponseField>
+
+<ResponseField name="topProducts" type="array">
+  Top 3 best-selling products
+</ResponseField>
+
+<ResponseField name="chartPeriod" type="string">
+  Selected time period ('week' or 'month')
+</ResponseField>
+
+### StatCard Component
+
+Reusable metric card with trend indicators.
+
+```jsx
+<StatCard
+  icon={Wallet}
+  label="Total Revenue (TRX)"
+  value="12,543.50"
+  percentage="+12.5%"
+  color="primary"
+  isPositive={true}
+/>
+```
+
+<ParamField path="icon" type="component" required>
+  Lucide icon component
+</ParamField>
+
+<ParamField path="label" type="string" required>
+  Metric label
+</ParamField>
+
+<ParamField path="value" type="string" required>
+  Metric value to display
+</ParamField>
+
+<ParamField path="percentage" type="string">
+  Trend percentage with +/- sign
+</ParamField>
+
+<ParamField path="color" type="string">
+  Color theme (primary, blue, purple, orange)
+</ParamField>
+
+<ParamField path="isPositive" type="boolean">
+  Whether trend is positive (affects color)
+</ParamField>
+
+### Revenue Chart
+
+SVG-based line chart with gradient fill:
+- Responsive sizing
+- Smooth path interpolation
+- Dynamic scaling based on data
+- Custom brand color (#13ec5b)
+- Toggle between week and month views
+
+### Top Products Display
+
+Shows top 3 products with:
+- Product icon
+- Name (truncated to 20 chars)
+- Units sold
+- Revenue in TRX
+- Trend percentage
+
+## Admin Sales Page
+
+Detailed sales management and order processing interface.
+
+### Component
+
+```jsx
+import AdminSales from '../pages/AdminSales';
+
+function App() {
+  return <AdminSales />;
+}
+```
+
+### Features
+
+<ParamField path="Sales Filtering" type="feature">
+  Filter by status (all, completed, pending, refunded)
+</ParamField>
+
+<ParamField path="Search" type="feature">
+  Search by wallet address or order ID
+</ParamField>
+
+<ParamField path="Pagination" type="feature">
+  Navigate through sales with page controls
+</ParamField>
+
+<ParamField path="Order Management" type="feature">
+  View details, change status, process refunds
+</ParamField>
+
+<ParamField path="Real-time Updates" type="feature">
+  Live monitoring badge and statistics
+</ParamField>
+
+### Key Functions
+
+#### loadSales()
+
+Fetches sales data with current filters and pagination.
+
+```jsx
+const loadSales = async () => {
+  try {
+    setLoading(true);
+    const response = await adminService.getSales(status, page, 10);
+    setSales(response.sales || []);
+    setPagination(response.pagination);
+  } catch (error) {
+    showToast('Failed to load sales', 'error');
+  } finally {
+    setLoading(false);
+  }
+};
+```
+
+#### handleChangeStatus()
+
+Updates order status via admin API.
+
+```jsx
+const handleChangeStatus = async () => {
+  try {
+    await adminService.updateOrderStatus(selectedOrder._id, newStatus);
+    showToast('Order status updated', 'success');
+    setShowModal(false);
+    loadSales();
+  } catch (error) {
+    showToast('Failed to update status', 'error');
+  }
+};
+```
+
+#### handleRefund()
+
+Initiates refund process for completed order.
+
+```jsx
+const handleRefund = async () => {
+  try {
+    await adminService.refundOrder(selectedOrder._id);
+    showToast('Refund initiated', 'success');
+    setShowModal(false);
+    loadSales();
+  } catch (error) {
+    showToast('Failed to process refund', 'error');
+  }
+};
+```
+
+### State Management
+
+<ResponseField name="sales" type="array">
+  Current page of sales/orders
+</ResponseField>
+
+<ResponseField name="status" type="string | null">
+  Selected status filter
+</ResponseField>
+
+<ResponseField name="page" type="number">
+  Current page number
+</ResponseField>
+
+<ResponseField name="pagination" type="object">
+  Pagination metadata from API
+</ResponseField>
+
+<ResponseField name="selectedOrder" type="object | null">
+  Order selected for viewing/editing
+</ResponseField>
+
+<ResponseField name="showModal" type="boolean">
+  Modal visibility state
+</ResponseField>
+
+<ResponseField name="actionType" type="string">
+  Modal action type ('view', 'status', 'refund')
+</ResponseField>
+
+### Summary Cards
+
+Three metric cards display:
+1. **Total Sales** - Aggregate revenue with trend
+2. **Average Order Value** - Mean transaction size
+3. **Refunds** - Number of refunded transactions
+
+### Sales Table
+
+Comprehensive table showing:
+- Transaction ID (order ID)
+- Date and time
+- Customer wallet address (truncated)
+- Amount in TRX
+- Status badge with color coding
+- Actions (view details)
+
+### Order Details Modal
+
+Modal with three modes:
+
+#### View Mode
+- Order ID, amount, status
+- Action buttons (Change Status, Refund)
+
+#### Status Change Mode
+- Dropdown to select new status
+- Update button
+
+#### Refund Mode
+- Warning message
+- Confirm refund button
+
+### Status Colors
+
+```jsx
+const getStatusColor = (status) => {
+  switch (status) {
+    case 'completed':
+      return 'bg-emerald-500/20 text-emerald-600';
+    case 'pending':
+      return 'bg-amber-500/20 text-amber-600';
+    case 'refunded':
+      return 'bg-red-500/20 text-red-600';
+    default:
+      return 'bg-slate-500/20 text-slate-600';
+  }
+};
+```
+
+## Complete Admin Setup
+
+```jsx
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import AdminDashboard from './pages/AdminDashboard';
+import AdminSales from './pages/AdminSales';
+import { AuthProvider, useAuth } from './context/AuthContext';
+import { ToastProvider } from './context/ToastContext';
+
+function AdminRoute({ children }) {
+  const { user } = useAuth();
+  return user?.role === 'admin' ? children : <Navigate to="/" />;
+}
+
+function App() {
+  return (
+    <AuthProvider>
+      <ToastProvider>
+        <BrowserRouter>
+          <Routes>
+            <Route path="/admin" element={
+              <AdminRoute>
+                <AdminDashboard />
+              </AdminRoute>
+            } />
+            <Route path="/admin/sales" element={
+              <AdminRoute>
+                <AdminSales />
+              </AdminRoute>
+            } />
+          </Routes>
+        </BrowserRouter>
+      </ToastProvider>
+    </AuthProvider>
+  );
+}
+```
+
+## Source Reference
+
+- AdminDashboard: `~/workspace/source/src/pages/AdminDashboard.jsx:1-321`
+- AdminSales: `~/workspace/source/src/pages/AdminSales.jsx:1-435`

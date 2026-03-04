@@ -1,0 +1,307 @@
+---
+title: Application Architecture
+description: Understanding the CryptoShop frontend architecture, design patterns, and component structure
+icon: sitemap
+---
+
+## Overview
+
+CryptoShop follows a modern React architecture with context-based state management, centralized API handling, and protected routing. The application is built with React Router v6 and uses React Context API for global state.
+
+## Core Architecture Patterns
+
+### Provider Pattern
+
+The application uses React Context providers to manage global state and share functionality across components. Providers are nested in a specific order to ensure proper dependency injection.
+
+<CodeGroup>
+```jsx App.jsx
+function App() {
+  return (
+    <Router>
+      <AuthProvider>
+        <SocketProvider>
+          <CartProvider>
+            <Routes>
+              {/* Routes */}
+            </Routes>
+          </CartProvider>
+        </SocketProvider>
+      </AuthProvider>
+    </Router>
+  );
+}
+```
+</CodeGroup>
+
+<Note>
+The provider hierarchy is critical: `AuthProvider` → `SocketProvider` → `CartProvider`. Socket connections depend on authentication state, and cart operations depend on both.
+</Note>
+
+### Route Protection
+
+The application implements two-tier route protection for user and admin areas:
+
+<CodeGroup>
+```jsx User Routes
+<Route path="/dashboard" element={
+  <ProtectedRoute>
+    <DashboardLayout />
+  </ProtectedRoute>
+}>
+  <Route index element={<Navigate to="/dashboard/shop" replace />} />
+  <Route path="shop" element={<Shop />} />
+  <Route path="orders" element={<Orders />} />
+  <Route path="account" element={<AccountSettings />} />
+</Route>
+```
+
+```jsx Admin Routes
+<Route path="/admin" element={
+  <AdminProtectedRoute>
+    <AdminLayout />
+  </AdminProtectedRoute>
+}>
+  <Route index element={<AdminDashboard />} />
+  <Route path="sales" element={<AdminSales />} />
+  <Route path="customers" element={<AdminCustomers />} />
+  <Route path="products" element={<AdminProducts />} />
+</Route>
+```
+</CodeGroup>
+
+## Context Architecture
+
+### AuthContext
+
+Manages user authentication state and provides login/logout functionality.
+
+<CodeGroup>
+```jsx AuthContext Structure
+const AuthContext = createContext({
+  user: null,
+  isAuthenticated: false,
+  loading: true,
+  login: async () => { },
+  register: async () => { },
+  logout: async () => { },
+});
+```
+</CodeGroup>
+
+**Key Features:**
+- Automatic session validation on mount
+- Token-based authentication with localStorage
+- Global logout event handling via `window.addEventListener('auth:logout')`
+
+### SocketContext
+
+Manages WebSocket connections for real-time updates.
+
+<CodeGroup>
+```jsx Socket Initialization
+const socketUrl = import.meta.env.VITE_SOCKET_URL || 'http://localhost:3000';
+const newSocket = io(socketUrl, {
+  withCredentials: true,
+  transports: ['websocket', 'polling']
+});
+
+newSocket.on('connect', () => {
+  newSocket.emit('join-user', user.id);
+});
+```
+</CodeGroup>
+
+### CartContext
+
+Manages shopping cart state and wallet information.
+
+<CodeGroup>
+```jsx Cart State Management
+const addToCart = (product) => {
+  const existingItem = cartItems.find(item => item._id === product._id);
+  
+  if (existingItem) {
+    setCartItems(cartItems.map(item =>
+      item._id === product._id
+        ? { ...item, quantity: item.quantity + 1 }
+        : item
+    ));
+  } else {
+    setCartItems([...cartItems, { ...product, quantity: 1 }]);
+  }
+};
+```
+</CodeGroup>
+
+## API Layer Architecture
+
+### Centralized Axios Instance
+
+All API calls use a centralized Axios instance with interceptors for authentication and error handling.
+
+<CodeGroup>
+```javascript axios.js
+const api = axios.create({
+  baseURL: baseURL,
+  withCredentials: true,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+});
+
+// Request interceptor - attach JWT token
+api.interceptors.request.use(
+  (config) => {
+    const token = localStorage.getItem('token');
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+    return config;
+  },
+  (error) => Promise.reject(error)
+);
+```
+</CodeGroup>
+
+### Automatic Token Refresh
+
+The API layer automatically handles token expiration and refresh:
+
+<CodeGroup>
+```javascript Token Refresh Logic
+api.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    const originalRequest = error.config;
+    
+    if (error.response?.status === 401 && !originalRequest._retry) {
+      originalRequest._retry = true;
+      
+      try {
+        const refreshResponse = await api.post('api/auth/refresh-token');
+        
+        if (refreshResponse.data?.token) {
+          localStorage.setItem('token', refreshResponse.data.token);
+        }
+        
+        // Retry original request with new token
+        originalRequest.headers.Authorization = `Bearer ${refreshResponse.data.token}`;
+        return api(originalRequest);
+      } catch (refreshError) {
+        // Clear session and redirect to login
+        localStorage.removeItem('token');
+        window.dispatchEvent(new Event('auth:logout'));
+        return Promise.reject(refreshError);
+      }
+    }
+    
+    return Promise.reject(error);
+  }
+);
+```
+</CodeGroup>
+
+<Warning>
+The refresh logic skips specific routes (login, register, logout) to prevent infinite loops. Always check the `skipRefreshUrls` array when adding new auth endpoints.
+</Warning>
+
+## Service Layer Pattern
+
+Business logic is abstracted into service modules for reusability and maintainability.
+
+<CodeGroup>
+```javascript walletService.js
+export const walletService = {
+  getWalletBalance: async () => {
+    const response = await api.get('api/wallet/balance');
+    return response.data;
+  },
+  
+  getWalletInfo: async () => {
+    const response = await api.get('api/wallet');
+    return response.data;
+  },
+  
+  getWalletTransactions: async (filters = {}) => {
+    const params = new URLSearchParams(filters);
+    const response = await api.get(`api/transactions?${params}`);
+    return response.data;
+  }
+};
+```
+</CodeGroup>
+
+## Design Principles
+
+<CardGroup cols={2}>
+  <Card title="Separation of Concerns" icon="layer-group">
+    Contexts handle state, services handle API calls, components handle UI
+  </Card>
+  
+  <Card title="Single Source of Truth" icon="database">
+    Global state lives in contexts, not duplicated across components
+  </Card>
+  
+  <Card title="Dependency Injection" icon="plug">
+    Providers inject dependencies through React Context
+  </Card>
+  
+  <Card title="Error Boundaries" icon="shield-halved">
+    Centralized error handling in Axios interceptors
+  </Card>
+</CardGroup>
+
+## Component Hierarchy
+
+```mermaid
+graph TD
+    A[App] --> B[AuthProvider]
+    B --> C[SocketProvider]
+    C --> D[CartProvider]
+    D --> E[Router]
+    E --> F[Protected Routes]
+    E --> G[Public Routes]
+    F --> H[DashboardLayout]
+    F --> I[AdminLayout]
+```
+
+## Best Practices
+
+<Steps>
+  <Step title="Use Hooks for Context">
+    Always use custom hooks (`useAuth`, `useCart`, `useSocket`) to access context values
+  </Step>
+  
+  <Step title="Service Layer for API">
+    Never call `api` directly from components - use service methods
+  </Step>
+  
+  <Step title="Centralized State">
+    Avoid local state for data that multiple components need
+  </Step>
+  
+  <Step title="Protected Routes">
+    Always wrap authenticated routes with `ProtectedRoute` or `AdminProtectedRoute`
+  </Step>
+</Steps>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Authentication" icon="lock" href="/concepts/authentication">
+    Learn how JWT tokens and user sessions work
+  </Card>
+  
+  <Card title="Real-time Events" icon="bolt" href="/concepts/real-time-events">
+    Understand Socket.io integration for live updates
+  </Card>
+  
+  <Card title="Crypto Payments" icon="bitcoin" href="/concepts/crypto-payments">
+    Explore TRX payment processing flow
+  </Card>
+  
+  <Card title="Quick Start" icon="rocket" href="/quickstart">
+    Get the application running locally
+  </Card>
+</CardGroup>
